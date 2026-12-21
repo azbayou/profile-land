@@ -68,22 +68,10 @@ export class TitleScene extends Phaser.Scene {
       const bcx = (bx0 + bx1) / 2;
       const bcy = (by0 + by1) / 2;
 
-      const hoverGlow = this.add
-        .rectangle(bcx, bcy, bw * 0.92, bh * 0.82, 0xfff5d6, 0)
-        .setStrokeStyle(0, 0x7b5736, 0);
-
       const startZone = this.add
         .zone(bcx, bcy, bw, bh)
         .setInteractive({ useHandCursor: true });
 
-      startZone.on('pointerover', () => {
-        hoverGlow.setFillStyle(0xffe9a8, 0.24);
-        hoverGlow.setStrokeStyle(3, 0x8b6946, 0.72);
-      });
-      startZone.on('pointerout', () => {
-        hoverGlow.setFillStyle(0xfff5d6, 0);
-        hoverGlow.setStrokeStyle(0, 0x7b5736, 0);
-      });
       startZone.on('pointerdown', () => {
         const audioManager = this.registry.get('audioManager');
         audioManager?.unlock();
@@ -91,7 +79,7 @@ export class TitleScene extends Phaser.Scene {
         this.scene.start('CharacterSelectScene');
       });
 
-      this.elements.push(hoverGlow, startZone);
+      this.elements.push(startZone);
     }
 
     // Subtle classic portfolio link at bottom edge

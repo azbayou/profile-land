@@ -140,12 +140,16 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     // Character previews filling the two illustrated wooden frames (no text labels, no green border)
     const slotViews = [];
+    const targetScaleFor = (view) =>
+      this.selectedKey === view.key ? view.baseScale * 1.05 : view.baseScale;
+
     const pulseOnce = (view) => {
+      const restScale = targetScaleFor(view);
       this.tweens.killTweensOf(view.sprite);
-      view.sprite.setScale(view.baseScale);
+      view.sprite.setScale(restScale);
       this.tweens.add({
         targets: view.sprite,
-        scale: view.baseScale * 1.08,
+        scale: restScale * 1.08,
         duration: 150,
         yoyo: true,
         repeat: 0,
@@ -153,9 +157,10 @@ export class CharacterSelectScene extends Phaser.Scene {
       });
     };
 
-    const syncSelectionAlpha = () => {
+    const syncSelectionState = () => {
       for (const v of slotViews) {
-        v.sprite.setAlpha(this.selectedKey === v.key ? 1 : 0.72);
+        v.sprite.setAlpha(1);
+        v.sprite.setScale(targetScaleFor(v));
       }
     };
 
@@ -200,7 +205,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       zone.on('pointerdown', () => {
         if (this.selectedKey !== slot.key) {
           this.selectedKey = slot.key;
-          syncSelectionAlpha();
+          syncSelectionState();
           this.registry.get('audioManager')?.playSfx('buildingClick');
         }
         pulseOnce(view);
@@ -209,7 +214,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       this.elements.push(sprite, zone);
     });
 
-    syncSelectionAlpha();
+    syncSelectionState();
 
     // Embedded HTML name input cleanly aligned inside the wooden bar
     if (this.nameInput) {
@@ -234,26 +239,14 @@ export class CharacterSelectScene extends Phaser.Scene {
     const bcx = (bx0 + bx1) / 2;
     const bcy = (by0 + by1) / 2;
 
-    const btnGlow = this.add
-      .rectangle(bcx, bcy, bw * 0.92, bh * 0.8, 0xfff5d6, 0)
-      .setStrokeStyle(0, 0x7b5736, 0);
-
     const enterZone = this.add
       .zone(bcx, bcy, bw, bh)
       .setInteractive({ useHandCursor: true });
 
-    enterZone.on('pointerover', () => {
-      btnGlow.setFillStyle(0xffe9a8, 0.24);
-      btnGlow.setStrokeStyle(3, 0x8b6946, 0.72);
-    });
-    enterZone.on('pointerout', () => {
-      btnGlow.setFillStyle(0xfff5d6, 0);
-      btnGlow.setStrokeStyle(0, 0x7b5736, 0);
-    });
     enterZone.on('pointerdown', () => {
       this._confirmSelection();
     });
 
-    this.elements.push(btnGlow, enterZone);
+    this.elements.push(enterZone);
   }
 }
