@@ -120,6 +120,37 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
+  _createTalkBubble(x, y, depth, onClick) {
+    let bubble;
+    if (this.textures.exists('ui_talk_bubble')) {
+      bubble = this.add
+        .image(x, y, 'ui_talk_bubble')
+        .setOrigin(0.5, 1)
+        .setDepth(depth)
+        .setVisible(false)
+        .setInteractive({ useHandCursor: true });
+      if (bubble.height > 0) {
+        bubble.setScale(46 / bubble.height);
+      }
+      bubble.on('pointerdown', (pointer) => {
+        if (isPointerOverUI(pointer?.event?.target)) return;
+        onClick();
+      });
+    } else {
+      bubble = this.add
+        .text(x, y, '...', {
+          fontSize: '18px',
+          color: '#3c2a1a',
+          backgroundColor: '#fbf3de',
+          padding: { x: 8, y: 2 },
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(depth)
+        .setVisible(false);
+    }
+    return bubble;
+  }
+
   _renderProps() {
     for (const prop of this.blueprint.props || []) {
       if (!this.textures.exists(prop.spriteKey)) continue;
@@ -137,6 +168,47 @@ export class VillageScene extends Phaser.Scene {
         const tallImg = this._placeRectSprite(prop.spriteKey, rect, 1);
         tallImg.setDepth(tallImg.y);
         this.shadowSystem.attachShadow(tallImg, 10);
+
+        if (prop.dialogueId) {
+          const talkName = prop.talkName || prop.id;
+          const bubbleOffsetY = Math.max(100, rect.h + 6);
+          const bubble = this._createTalkBubble(
+            tallImg.x,
+            tallImg.y - bubbleOffsetY,
+            tallImg.y + 20,
+            () => this._openNpcDialogue(record),
+          );
+          const record = {
+            config: {
+              id: prop.id,
+              name: talkName,
+              role: 'merchant',
+              dialogueId: prop.dialogueId,
+            },
+            sprite: tallImg,
+            controller: { setTalking() {}, faceToward() {} },
+            bubble,
+            bubbleOffsetY,
+          };
+          this.speechBubbles.set(prop.id, bubble);
+          this.npcRecords.push(record);
+
+          tallImg.setInteractive({ useHandCursor: true });
+          tallImg.on('pointerdown', (pointer) => {
+            if (isPointerOverUI(pointer?.event?.target)) return;
+            const dist = Phaser.Math.Distance.Between(
+              this.playerSprite.x,
+              this.playerSprite.y,
+              tallImg.x,
+              tallImg.y,
+            );
+            if (dist <= 240) {
+              this._openNpcDialogue(record);
+            } else {
+              this.uiHooks.showToast?.(`Walk closer to chat with ${talkName}.`);
+            }
+          });
+        }
       }
     }
   }
@@ -287,33 +359,12 @@ export class VillageScene extends Phaser.Scene {
 
       // Custom wooden-vine speech bubble icon shown when player enters proximity
       const bubbleOffsetY = Math.max(96, (sprite.displayHeight || 112) + 8);
-      let bubble;
-      if (this.textures.exists('ui_talk_bubble')) {
-        bubble = this.add
-          .image(sprite.x, sprite.y - bubbleOffsetY, 'ui_talk_bubble')
-          .setOrigin(0.5, 1)
-          .setDepth(sprite.y + 20)
-          .setVisible(false)
-          .setInteractive({ useHandCursor: true });
-        if (bubble.height > 0) {
-          bubble.setScale(46 / bubble.height);
-        }
-        bubble.on('pointerdown', (pointer) => {
-          if (isPointerOverUI(pointer?.event?.target)) return;
-          this._openNpcDialogue(record);
-        });
-      } else {
-        bubble = this.add
-          .text(sprite.x, sprite.y - bubbleOffsetY, '...', {
-            fontSize: '18px',
-            color: '#3c2a1a',
-            backgroundColor: '#fbf3de',
-            padding: { x: 8, y: 2 },
-          })
-          .setOrigin(0.5, 1)
-          .setDepth(sprite.y + 20)
-          .setVisible(false);
-      }
+      const bubble = this._createTalkBubble(
+        sprite.x,
+        sprite.y - bubbleOffsetY,
+        sprite.y + 20,
+        () => this._openNpcDialogue(record),
+      );
       this.speechBubbles.set(npc.id, bubble);
 
       let controller;

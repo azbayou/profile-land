@@ -2977,7 +2977,9 @@
         "y": 2188,
         "w": 208,
         "h": 196
-      }
+      },
+      "talkName": "Veggie Stall",
+      "dialogueId": "stall_veggie"
     },
     {
       "id": "stall_bakery",
@@ -2995,7 +2997,9 @@
         "y": 2172,
         "w": 224,
         "h": 220
-      }
+      },
+      "talkName": "Bakery Stall",
+      "dialogueId": "stall_bakery"
     },
     {
       "id": "stall_food",
@@ -3013,7 +3017,9 @@
         "y": 2164,
         "w": 228,
         "h": 220
-      }
+      },
+      "talkName": "Food Stall",
+      "dialogueId": "stall_food"
     },
     {
       "id": "stall_meat",
@@ -3031,7 +3037,9 @@
         "y": 2168,
         "w": 224,
         "h": 216
-      }
+      },
+      "talkName": "Butcher Stall",
+      "dialogueId": "stall_meat"
     },
     {
       "id": "stall_souvenir",
@@ -3049,7 +3057,9 @@
         "y": 2200,
         "w": 220,
         "h": 188
-      }
+      },
+      "talkName": "Souvenir Stall",
+      "dialogueId": "stall_souvenir"
     },
     {
       "id": "pen_sheep",

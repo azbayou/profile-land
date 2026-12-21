@@ -99,4 +99,44 @@ export const NPC_DIALOGUES = {
       "Step inside the Watchtower to reach Bayu's Contact info, WhatsApp, email, and CV links.",
     ],
   },
+  stall_veggie: {
+    speakerName: 'Veggie Stall',
+    role: 'Market Merchant',
+    lines: [
+      'Fresh harvest today, {playerName}! Crisp bok choy, juicy strawberries, sweet oranges, and sunny pineapples picked right off the village farm.',
+      'Stock up on farm-fresh greens — unbeatable crunch, straight from soil to basket!',
+    ],
+  },
+  stall_bakery: {
+    speakerName: 'Bakery Stall',
+    role: 'Market Merchant',
+    lines: [
+      'Smell that warm crust, {playerName}? Golden sourdough loaves, honey buns, and flaky berry tarts just came out of the brick oven!',
+      'Grab a loaf while it is still warm — every adventurer needs good bread for the road!',
+    ],
+  },
+  stall_food: {
+    speakerName: 'Food Stall',
+    role: 'Market Merchant',
+    lines: [
+      'Hot and savory right off the simmering pot, {playerName}! Try our hearty dungeon stew, spiced skewers, and crispy golden bites.',
+      'Best comfort meal in the entire village — one bowl and your energy bounces right back!',
+    ],
+  },
+  stall_meat: {
+    speakerName: 'Butcher Stall',
+    role: 'Market Merchant',
+    lines: [
+      'Prime cuts right here, {playerName}! Tender smoked ribs, seasoned sausages, and fresh village-raised meats cured to perfection.',
+      'Nothing fuels a long dungeon stroll like a proper feast — come back anytime for the finest cuts!',
+    ],
+  },
+  stall_souvenir: {
+    speakerName: 'Souvenir Stall',
+    role: 'Market Merchant',
+    lines: [
+      'Take a piece of the village home, {playerName}! Hand-carved wood charms, woven ribbons, tiny lantern pins, and cozy keepsakes made right here.',
+      'Every trinket tells a story — pick up a lucky souvenir before climbing the Giant Tree!',
+    ],
+  },
 };

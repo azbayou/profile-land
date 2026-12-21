@@ -10,6 +10,7 @@ import {
   tileDistance,
 } from '../src/core/BlueprintLoader.js';
 import { findPath } from '../src/core/GridPathfinder.js';
+import { NPC_DIALOGUES } from '../src/config/npcDialogues.js';
 
 const blueprint = JSON.parse(
   fs.readFileSync(new URL('../src/config/mapBlueprint.json', import.meta.url), 'utf8'),
@@ -105,4 +106,16 @@ test('all 6 blueprint guards have fixed worldPos coordinates and 2x each sprite 
     counts[g.spriteKey] = (counts[g.spriteKey] || 0) + 1;
   }
   assert.deepEqual(counts, { guard_1: 2, guard_2: 2, guard_3: 2 });
+});
+
+test('all 5 market stalls have talkable dialogueId entries present in NPC_DIALOGUES', () => {
+  const expectedIds = ['stall_veggie', 'stall_bakery', 'stall_food', 'stall_meat', 'stall_souvenir'];
+  for (const id of expectedIds) {
+    const prop = blueprint.props.find((p) => p.id === id);
+    assert.ok(prop, `missing market stall prop ${id}`);
+    assert.ok(prop.dialogueId, `missing dialogueId on ${id}`);
+    assert.ok(prop.talkName, `missing talkName on ${id}`);
+    const script = NPC_DIALOGUES[prop.dialogueId];
+    assert.ok(script && Array.isArray(script.lines) && script.lines.length > 0, `missing dialogue script for ${prop.dialogueId}`);
+  }
 });
