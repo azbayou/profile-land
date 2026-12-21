@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {
   validateBlueprint,
   buildWalkableGrid,
+  pickRandomGuardTiles,
   tileToWorldCenter,
   worldToTile,
   tileDistance,
@@ -57,4 +58,40 @@ test('tile coordinate helpers and Euclidean tile distance', () => {
   assert.deepEqual(tileToWorldCenter(2, 3, 120), { x: 300, y: 420 });
   assert.deepEqual(worldToTile(300, 420, 120), { tileX: 2, tileY: 3 });
   assert.equal(tileDistance({ tileX: 0, tileY: 0 }, { tileX: 3, tileY: 4 }), 5);
+});
+
+test('pickRandomGuardTiles returns 6 unique walkable non-excluded tiles and varies with rng', () => {
+  const grid = buildWalkableGrid(blueprint);
+  const makeRng = (seed) => {
+    let s = seed;
+    return () => {
+      s = (s * 1664525 + 1013904223) % 4294967296;
+      return s / 4294967296;
+    };
+  };
+
+  const setA = pickRandomGuardTiles(grid, blueprint, 6, makeRng(1));
+  const setB = pickRandomGuardTiles(grid, blueprint, 6, makeRng(999));
+
+  assert.equal(setA.length, 6);
+  assert.equal(setB.length, 6);
+
+  const excluded = new Set([
+    `${blueprint.playerSpawn.tileX},${blueprint.playerSpawn.tileY}`,
+    ...blueprint.buildings.map((b) => `${b.entranceTile.tileX},${b.entranceTile.tileY}`),
+    ...blueprint.exitTree.triggerTiles.map((t) => `${t.tileX},${t.tileY}`),
+    ...blueprint.npcs.filter((n) => n.role === 'villager').map((n) => `${n.spawnTile.tileX},${n.spawnTile.tileY}`),
+  ]);
+
+  const uniqueKeys = new Set();
+  for (const t of setA) {
+    assert.ok(t.tileY <= 23, `guard tileY should be in village road area: ${t.tileY}`);
+    assert.equal(grid[t.tileY][t.tileX], 0, `guard tile must be walkable: (${t.tileX},${t.tileY})`);
+    const key = `${t.tileX},${t.tileY}`;
+    assert.ok(!excluded.has(key), `guard landed on excluded tile: ${key}`);
+    assert.ok(!uniqueKeys.has(key), `duplicate guard tile: ${key}`);
+    uniqueKeys.add(key);
+  }
+
+  assert.notDeepEqual(setA, setB, 'different rng seeds should produce different guard placements');
 });

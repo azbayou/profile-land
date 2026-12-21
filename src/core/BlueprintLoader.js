@@ -186,3 +186,59 @@ export function buildWalkableGrid(blueprint) {
 
   return grid;
 }
+
+/**
+ * Picks `count` randomized walkable village road tiles (y <= 23) for stationary idle guards,
+ * avoiding playerSpawn, building entrances, exitTree triggers, and villager spawn tiles.
+ */
+export function pickRandomGuardTiles(walkableGrid, blueprint, count = 6, rng = Math.random) {
+  const excluded = new Set();
+  const addKey = (t) => {
+    if (t && Number.isInteger(t.tileX) && Number.isInteger(t.tileY)) {
+      excluded.add(`${t.tileX},${t.tileY}`);
+    }
+  };
+
+  addKey(blueprint?.playerSpawn);
+  for (const b of blueprint?.buildings ?? []) {
+    addKey(b.entranceTile);
+  }
+  for (const trig of blueprint?.exitTree?.triggerTiles ?? []) {
+    addKey(trig);
+  }
+  for (const npc of blueprint?.npcs ?? []) {
+    if (npc.role === 'villager') {
+      addKey(npc.spawnTile);
+    }
+  }
+
+  const maxRow = Math.min(23, walkableGrid.length - 1);
+  const candidates = [];
+  for (let y = 0; y <= maxRow; y += 1) {
+    const row = walkableGrid[y] ?? [];
+    for (let x = 0; x < row.length; x += 1) {
+      if (row[x] === 0 && !excluded.has(`${x},${y}`)) {
+        candidates.push({ tileX: x, tileY: y });
+      }
+    }
+  }
+
+  // Fisher-Yates shuffle
+  for (let i = candidates.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  }
+
+  const chosen = [];
+  for (const minDist of [4, 2, 0]) {
+    for (const tile of candidates) {
+      if (chosen.length >= count) break;
+      if (chosen.some((c) => c.tileX === tile.tileX && c.tileY === tile.tileY)) continue;
+      if (minDist > 0 && chosen.some((c) => tileDistance(c, tile) < minDist)) continue;
+      chosen.push(tile);
+    }
+    if (chosen.length >= count) break;
+  }
+
+  return chosen;
+}

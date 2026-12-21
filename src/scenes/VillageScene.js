@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
   buildWalkableGrid,
+  pickRandomGuardTiles,
   tileToWorldCenter,
   worldToTile,
 } from '../core/BlueprintLoader.js';
@@ -260,17 +261,44 @@ export class VillageScene extends Phaser.Scene {
   }
 
   _renderNpcs() {
-    for (let i = 0; i < (this.blueprint.npcs || []).length; i += 1) {
-      const npc = this.blueprint.npcs[i];
+    const TARGET_GUARD_HEIGHT = 118;
+    const allNpcs = this.blueprint.npcs || [];
+    const guardNpcs = allNpcs.filter((n) => n.role === 'guard');
+    const guardTiles = pickRandomGuardTiles(this.walkableGrid, this.blueprint, guardNpcs.length);
+
+    // Shuffle guard sprite keys (3 unique sprites x2) so each type appears randomly across idle posts
+    const guardKeys = ['guard_1', 'guard_1', 'guard_2', 'guard_2', 'guard_3', 'guard_3'];
+    for (let i = guardKeys.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [guardKeys[i], guardKeys[j]] = [guardKeys[j], guardKeys[i]];
+    }
+    let guardIdx = 0;
+
+    for (let i = 0; i < allNpcs.length; i += 1) {
+      const baseNpc = allNpcs[i];
+      const npc =
+        baseNpc.role === 'guard'
+          ? {
+              ...baseNpc,
+              spawnTile: guardTiles[guardIdx] || baseNpc.spawnTile,
+              spriteKey: guardKeys[guardIdx] || baseNpc.spriteKey,
+            }
+          : baseNpc;
+      if (baseNpc.role === 'guard') guardIdx += 1;
+
       const pos = tileToWorldCenter(npc.spawnTile.tileX, npc.spawnTile.tileY, this.tileSize);
       const sprite = this.add.sprite(pos.x, pos.y + 26, npc.spriteKey, 0).setOrigin(0.5, 1);
+      if (npc.role === 'guard' && sprite.height > 0) {
+        sprite.setScale(TARGET_GUARD_HEIGHT / sprite.height);
+      }
       sprite.setDepth(sprite.y);
       sprite.setInteractive({ useHandCursor: true });
       this.shadowSystem.attachShadow(sprite, 10);
 
       // Speech bubble icon shown when player enters proximity
+      const bubbleOffsetY = Math.max(96, (sprite.displayHeight || 112) + 10);
       const bubble = this.add
-        .text(sprite.x, sprite.y - 118, '💬', {
+        .text(sprite.x, sprite.y - bubbleOffsetY, '💬', {
           fontSize: '24px',
           backgroundColor: '#fff8e7',
           padding: { x: 6, y: 2 },
@@ -309,7 +337,7 @@ export class VillageScene extends Phaser.Scene {
         }
       });
 
-      const record = { config: npc, sprite, controller, bubble };
+      const record = { config: npc, sprite, controller, bubble, bubbleOffsetY };
       this.npcRecords.push(record);
     }
   }
@@ -532,7 +560,8 @@ export class VillageScene extends Phaser.Scene {
         rec.sprite.y,
       );
       const isNear = dist <= 216;
-      rec.bubble.setPosition(rec.sprite.x, rec.sprite.y - 118 + Math.sin(_time * 0.006) * 4);
+      const offsetY = rec.bubbleOffsetY ?? 118;
+      rec.bubble.setPosition(rec.sprite.x, rec.sprite.y - offsetY + Math.sin(_time * 0.006) * 4);
       rec.bubble.setDepth(rec.sprite.y + 30);
       rec.bubble.setVisible(isNear && !paused);
       if (dist <= closestDist) {

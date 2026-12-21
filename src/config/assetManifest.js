@@ -47,10 +47,10 @@ export const ASSET_MANIFEST = {
   villager_base_2: null,
   villager_base_3: null,
 
-  // Dungeon Guards (3x static front-facing, duplicated x2 in blueprint) — procedural until supplied
-  guard_1: null,
-  guard_2: null,
-  guard_3: null,
+  // Dungeon Guards (3x static front-facing, duplicated x2 at randomized idle posts)
+  guard_1: { type: 'image', path: './assets/npcs/guard-1.webp' },
+  guard_2: { type: 'image', path: './assets/npcs/guard-2.webp' },
+  guard_3: { type: 'image', path: './assets/npcs/guard-3.webp' },
 
   // Ambient Forest Monsters & Spirit Elements — procedural until supplied
   monster_slime: null,
