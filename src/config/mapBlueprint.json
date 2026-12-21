@@ -3526,9 +3526,14 @@
       "name": "Warden Alder",
       "role": "guard",
       "spawnTile": {
-        "tileX": 4,
-        "tileY": 8
+        "tileX": 11,
+        "tileY": 4
       },
+      "worldPos": {
+        "x": 1368,
+        "y": 588
+      },
+      "heightPx": 102,
       "patrolBounds": null,
       "dialogueId": "guard_1",
       "spriteKey": "guard_1"
@@ -3538,21 +3543,31 @@
       "name": "Warden Birch",
       "role": "guard",
       "spawnTile": {
-        "tileX": 18,
-        "tileY": 5
+        "tileX": 3,
+        "tileY": 7
       },
+      "worldPos": {
+        "x": 422,
+        "y": 948
+      },
+      "heightPx": 102,
       "patrolBounds": null,
       "dialogueId": "guard_2",
-      "spriteKey": "guard_2"
+      "spriteKey": "guard_3"
     },
     {
       "id": "guard_3",
       "name": "Warden Cedar",
       "role": "guard",
       "spawnTile": {
-        "tileX": 23,
-        "tileY": 8
+        "tileX": 22,
+        "tileY": 9
       },
+      "worldPos": {
+        "x": 2714,
+        "y": 1184
+      },
+      "heightPx": 102,
       "patrolBounds": null,
       "dialogueId": "guard_3",
       "spriteKey": "guard_3"
@@ -3562,9 +3577,14 @@
       "name": "Warden Elm",
       "role": "guard",
       "spawnTile": {
-        "tileX": 22,
-        "tileY": 16
+        "tileX": 6,
+        "tileY": 15
       },
+      "worldPos": {
+        "x": 822,
+        "y": 1912
+      },
+      "heightPx": 102,
       "patrolBounds": null,
       "dialogueId": "guard_4",
       "spriteKey": "guard_1"
@@ -3574,9 +3594,14 @@
       "name": "Warden Rowan",
       "role": "guard",
       "spawnTile": {
-        "tileX": 4,
-        "tileY": 23
+        "tileX": 18,
+        "tileY": 15
       },
+      "worldPos": {
+        "x": 2262,
+        "y": 1912
+      },
+      "heightPx": 102,
       "patrolBounds": null,
       "dialogueId": "guard_5",
       "spriteKey": "guard_2"
@@ -3586,12 +3611,17 @@
       "name": "Warden Willow",
       "role": "guard",
       "spawnTile": {
-        "tileX": 15,
-        "tileY": 23
+        "tileX": 0,
+        "tileY": 22
       },
+      "worldPos": {
+        "x": 44,
+        "y": 2752
+      },
+      "heightPx": 102,
       "patrolBounds": null,
       "dialogueId": "guard_6",
-      "spriteKey": "guard_3"
+      "spriteKey": "guard_2"
     }
   ],
   "ambientCreatures": [

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   computeResponsiveZoom,
   evaluateBuildingClick,
+  formatDialogueLines,
   isPointerOverUI,
+  sanitizePlayerName,
 } from '../src/core/viewport.js';
 
 test('evaluateBuildingClick allows exactly 20 tiles and rejects beyond 20 tiles', () => {
@@ -35,4 +37,14 @@ test('isPointerOverUI detects interactive overlay elements', () => {
   assert.equal(isPointerOverUI({ closest: () => ({}) }), true);
   assert.equal(isPointerOverUI({ closest: () => null }), false);
   assert.equal(isPointerOverUI(null), false);
+});
+
+test('sanitizePlayerName and formatDialogueLines handle trimming, length caps, and fallback', () => {
+  assert.equal(sanitizePlayerName('   Bayu   Aziz   '), 'Bayu Aziz');
+  assert.equal(sanitizePlayerName('   '), 'Adventurer');
+  assert.equal(sanitizePlayerName('A'.repeat(40), 'Adventurer', 20).length, 20);
+  assert.deepEqual(
+    formatDialogueLines(['Hello, {playerName}!', 'Enjoy, {playerName}.'], '  Rina  '),
+    ['Hello, Rina!', 'Enjoy, Rina.'],
+  );
 });

@@ -16,9 +16,12 @@ export class HudScene extends Phaser.Scene {
     this.overlay.appendChild(this.root);
 
     // Top-left compact title pill
+    const playerName = this.registry.get('playerName');
     this.titlePill = document.createElement('div');
     this.titlePill.className = 'hud-title-pill rpg-interactive';
-    this.titlePill.textContent = "Bayu's profile land";
+    this.titlePill.textContent = playerName
+      ? `${playerName} · Bayu's profile land`
+      : "Bayu's profile land";
     this.root.appendChild(this.titlePill);
 
     // Top-right persistent controls: Mute toggle + Close button

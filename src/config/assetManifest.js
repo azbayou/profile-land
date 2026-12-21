@@ -38,9 +38,9 @@ export const ASSET_MANIFEST = {
   prop_farm_strawberry: { type: 'image', path: './assets/props/farm-strawberry.webp' },
   prop_farm_rice: { type: 'image', path: './assets/props/farm-rice.webp' },
 
-  // Playable Characters (2x 4-dir right/left/front/back + climb) — procedural until supplied
-  player_1: null,
-  player_2: null,
+  // Playable Characters (2x custom single-frame .webp sprites)
+  player_1: { type: 'image', path: './assets/characters/player-1.webp' },
+  player_2: { type: 'image', path: './assets/characters/player-2.webp' },
 
   // Base Roaming Villagers (3x 4-dir) — procedural until supplied; 3 variants generated in BootScene
   villager_base_1: null,

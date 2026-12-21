@@ -384,6 +384,8 @@ function createFallbackTileset() {
 
 function registerSheetAnimations(scene, key, includeClimb = false) {
   if (!scene.textures.exists(key)) return;
+  const tex = scene.textures.get(key);
+  if (!tex || tex.frameTotal <= 1) return;
   const rows = includeClimb
     ? [
         ['front', 0],

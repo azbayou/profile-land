@@ -80,6 +80,9 @@ export class ShadowSystem {
     shadow.setPosition(t.x, t.y);
     shadow.setAlpha(t.alpha);
     shadow.setScale(t.scaleX, t.scaleY);
+    if (typeof shadow.setFlipX === 'function') {
+      shadow.setFlipX(Boolean(sprite.flipX));
+    }
 
     // Horizontal shear effect via rotation/flip fallback if skew isn't exposed on Image
     if (typeof shadow.setSkew === 'function') {

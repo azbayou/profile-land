@@ -4,6 +4,7 @@ import { LIGHT_CONFIG } from '../src/config/lightConfig.js';
 import { computeShadowTransform } from '../src/core/ShadowSystem.js';
 import { PlayerController } from '../src/entities/PlayerController.js';
 import { VillagerController } from '../src/entities/VillagerController.js';
+import { GuardController } from '../src/entities/GuardController.js';
 
 function createMockSprite(x, y) {
   return {
@@ -82,4 +83,63 @@ test('PlayerController cancels auto-walk immediately on manual input or cancelAu
   player.setAutoWalkPath([{ tileX: 6, tileY: 1 }]);
   player.cancelAutoWalk(false);
   assert.equal(player.isAutoWalking(), false);
+});
+
+test('GuardController keeps position and scale completely stationary on update', () => {
+  const sprite = {
+    x: 422,
+    y: 948,
+    scaleX: 0.4,
+    scaleY: 0.4,
+    setDepth() {},
+    setScale(sx, sy) {
+      this.scaleX = sx;
+      this.scaleY = sy;
+    },
+  };
+  const guard = new GuardController({ config: { spriteKey: 'guard_1' }, sprite });
+  for (let i = 0; i < 20; i += 1) {
+    guard.update(0.1);
+  }
+  assert.equal(sprite.x, 422);
+  assert.equal(sprite.y, 948);
+  assert.equal(sprite.scaleX, 0.4);
+  assert.equal(sprite.scaleY, 0.4);
+});
+
+test('PlayerController flips, bounces, and resets cleanly for single-frame character sprites', () => {
+  const grid = Array.from({ length: 10 }, () => Array(10).fill(0));
+  const sprite = {
+    x: 200,
+    y: 200,
+    scaleX: 0.45,
+    scaleY: 0.45,
+    angle: 0,
+    flipX: false,
+    setDepth() {},
+    setFlipX(v) {
+      this.flipX = v;
+    },
+    setAngle(a) {
+      this.angle = a;
+    },
+    setScale(sx, sy) {
+      this.scaleX = sx;
+      this.scaleY = sy;
+    },
+  };
+  const player = new PlayerController({ sprite, spriteKey: 'player_1', walkableGrid: grid });
+  assert.equal(player.hasSheetAnims, false);
+
+  player.update(0.1, { x: -1, y: 0 }, false);
+  assert.equal(sprite.flipX, true);
+  assert.notEqual(sprite.angle, 0);
+
+  player.update(0.1, { x: 1, y: 0 }, false);
+  assert.equal(sprite.flipX, false);
+
+  player.update(0.1, { x: 0, y: 0 }, false);
+  assert.equal(sprite.angle, 0);
+  assert.equal(sprite.scaleX, 0.45);
+  assert.equal(sprite.scaleY, 0.45);
 });

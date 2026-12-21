@@ -95,3 +95,14 @@ test('pickRandomGuardTiles returns 6 unique walkable non-excluded tiles and vari
 
   assert.notDeepEqual(setA, setB, 'different rng seeds should produce different guard placements');
 });
+
+test('all 6 blueprint guards have fixed worldPos coordinates and 2x each sprite type', () => {
+  const guards = blueprint.npcs.filter((n) => n.role === 'guard');
+  assert.equal(guards.length, 6);
+  const counts = {};
+  for (const g of guards) {
+    assert.ok(g.worldPos && Number.isFinite(g.worldPos.x) && Number.isFinite(g.worldPos.y), `missing worldPos on ${g.id}`);
+    counts[g.spriteKey] = (counts[g.spriteKey] || 0) + 1;
+  }
+  assert.deepEqual(counts, { guard_1: 2, guard_2: 2, guard_3: 2 });
+});

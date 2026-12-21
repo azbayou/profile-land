@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import {
   buildWalkableGrid,
-  pickRandomGuardTiles,
   tileToWorldCenter,
   worldToTile,
 } from '../core/BlueprintLoader.js';
@@ -10,7 +9,9 @@ import { ShadowSystem } from '../core/ShadowSystem.js';
 import {
   computeResponsiveZoom,
   evaluateBuildingClick,
+  formatDialogueLines,
   isPointerOverUI,
+  sanitizePlayerName,
 } from '../core/viewport.js';
 import { PlayerController } from '../entities/PlayerController.js';
 import { VillagerController } from '../entities/VillagerController.js';
@@ -26,6 +27,7 @@ export class VillageScene extends Phaser.Scene {
 
   init(data) {
     this.selectedCharacterKey = data?.selectedCharacterKey || 'player_1';
+    this.playerName = sanitizePlayerName(data?.playerName || this.registry.get('playerName'));
   }
 
   create() {
@@ -261,35 +263,23 @@ export class VillageScene extends Phaser.Scene {
   }
 
   _renderNpcs() {
-    const TARGET_GUARD_HEIGHT = 118;
+    const TARGET_GUARD_HEIGHT = 102;
     const allNpcs = this.blueprint.npcs || [];
-    const guardNpcs = allNpcs.filter((n) => n.role === 'guard');
-    const guardTiles = pickRandomGuardTiles(this.walkableGrid, this.blueprint, guardNpcs.length);
-
-    // Shuffle guard sprite keys (3 unique sprites x2) so each type appears randomly across idle posts
-    const guardKeys = ['guard_1', 'guard_1', 'guard_2', 'guard_2', 'guard_3', 'guard_3'];
-    for (let i = guardKeys.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [guardKeys[i], guardKeys[j]] = [guardKeys[j], guardKeys[i]];
-    }
-    let guardIdx = 0;
 
     for (let i = 0; i < allNpcs.length; i += 1) {
-      const baseNpc = allNpcs[i];
-      const npc =
-        baseNpc.role === 'guard'
-          ? {
-              ...baseNpc,
-              spawnTile: guardTiles[guardIdx] || baseNpc.spawnTile,
-              spriteKey: guardKeys[guardIdx] || baseNpc.spriteKey,
-            }
-          : baseNpc;
-      if (baseNpc.role === 'guard') guardIdx += 1;
+      const npc = allNpcs[i];
+      const pos =
+        npc.role === 'guard' && npc.worldPos
+          ? { x: npc.worldPos.x, y: npc.worldPos.y }
+          : (() => {
+              const p = tileToWorldCenter(npc.spawnTile.tileX, npc.spawnTile.tileY, this.tileSize);
+              return { x: p.x, y: p.y + 26 };
+            })();
 
-      const pos = tileToWorldCenter(npc.spawnTile.tileX, npc.spawnTile.tileY, this.tileSize);
-      const sprite = this.add.sprite(pos.x, pos.y + 26, npc.spriteKey, 0).setOrigin(0.5, 1);
+      const sprite = this.add.sprite(pos.x, pos.y, npc.spriteKey, 0).setOrigin(0.5, 1);
       if (npc.role === 'guard' && sprite.height > 0) {
-        sprite.setScale(TARGET_GUARD_HEIGHT / sprite.height);
+        const desiredH = npc.heightPx || TARGET_GUARD_HEIGHT;
+        sprite.setScale(desiredH / sprite.height);
       }
       sprite.setDepth(sprite.y);
       sprite.setInteractive({ useHandCursor: true });
@@ -322,7 +312,6 @@ export class VillageScene extends Phaser.Scene {
           config: npc,
           sprite,
           shadowSystem: this.shadowSystem,
-          phaseOffset: i * 0.7,
         });
         this.guards.push(controller);
       }
@@ -343,14 +332,32 @@ export class VillageScene extends Phaser.Scene {
   }
 
   _renderPlayer() {
+    const TARGET_PLAYER_HEIGHT = 112;
     const spawn = tileToWorldCenter(
       this.blueprint.playerSpawn.tileX,
       this.blueprint.playerSpawn.tileY,
       this.tileSize,
     );
     this.playerSprite = this.add.sprite(spawn.x, spawn.y + 24, this.selectedCharacterKey, 0).setOrigin(0.5, 1);
+    if (this.playerSprite.height > 0) {
+      this.playerSprite.setScale(TARGET_PLAYER_HEIGHT / this.playerSprite.height);
+    }
     this.playerSprite.setDepth(this.playerSprite.y);
     this.shadowSystem.attachShadow(this.playerSprite, 10);
+
+    // Compact floating nameplate above player character
+    this.playerNameOffsetY = (this.playerSprite.displayHeight || TARGET_PLAYER_HEIGHT) + 12;
+    this.playerNameLabel = this.add
+      .text(this.playerSprite.x, this.playerSprite.y - this.playerNameOffsetY, this.playerName, {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#2b2d42',
+        backgroundColor: '#fff8e7',
+        padding: { x: 8, y: 2 },
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(this.playerSprite.y + 25);
 
     this.player = new PlayerController({
       sprite: this.playerSprite,
@@ -485,6 +492,7 @@ export class VillageScene extends Phaser.Scene {
 
     this.uiHooks.openDialogue?.({
       ...script,
+      lines: formatDialogueLines(script.lines, this.playerName),
       onClose: () => {
         if (this.activeNpc) {
           this.activeNpc.controller.setTalking(false);
@@ -510,6 +518,7 @@ export class VillageScene extends Phaser.Scene {
     const targetX = rect ? rect.x + rect.w / 2 : this.exitTreeSprite.x;
     const targetY = this.playerSprite.y - (tree.climbDistancePx || 520);
 
+    this.playerNameLabel?.setVisible(false);
     this.player.startClimbExit(targetX, targetY, () => {
       this.cameras.main.fadeOut(700, 43, 45, 66);
       this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -536,6 +545,13 @@ export class VillageScene extends Phaser.Scene {
     const input = paused ? { x: 0, y: 0 } : this._readInputVector();
 
     this.player?.update(dt, input, paused && !this.isExiting);
+    if (this.playerNameLabel && this.playerSprite && !this.isExiting) {
+      this.playerNameLabel.setPosition(
+        this.playerSprite.x,
+        this.playerSprite.y - (this.playerNameOffsetY || 124),
+      );
+      this.playerNameLabel.setDepth(this.playerSprite.y + 25);
+    }
 
     for (const v of this.villagers) {
       v.stepState(dt);

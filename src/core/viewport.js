@@ -42,6 +42,26 @@ export function evaluateBuildingClick(playerTile, building, maxTiles = 20) {
 }
 
 /**
+ * Sanitizes player-entered character name for safe display across HUD, nameplate, and dialogues.
+ */
+export function sanitizePlayerName(raw, fallback = 'Adventurer', maxLength = 20) {
+  const cleaned = String(raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+  return cleaned || fallback;
+}
+
+/**
+ * Replaces `{playerName}` tokens inside NPC dialogue lines with the sanitized player name.
+ */
+export function formatDialogueLines(lines, playerName) {
+  const safeName = sanitizePlayerName(playerName);
+  if (!Array.isArray(lines)) return [];
+  return lines.map((line) => String(line ?? '').replaceAll('{playerName}', safeName));
+}
+
+/**
  * Isolates world clicks when the user interacts with HTML overlay controls.
  */
 export function isPointerOverUI(target) {

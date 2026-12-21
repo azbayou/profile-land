@@ -25,6 +25,15 @@ export class PlayerController {
     this.onArrive = null;
     this.footstepTimer = 0;
 
+    this.baseScaleX = sprite?.scaleX ?? 1;
+    this.baseScaleY = sprite?.scaleY ?? 1;
+    this.walkBobElapsed = 0;
+    this.hasSheetAnims = Boolean(
+      sprite?.anims &&
+        typeof sprite.anims.exists === 'function' &&
+        sprite.anims.exists(`${spriteKey}_walk_front`),
+    );
+
     this.climbing = false;
     this.climbStartY = 0;
     this.climbTargetY = 0;
@@ -85,10 +94,42 @@ export class PlayerController {
   }
 
   _playAnim(mode, dir) {
-    if (!this.sprite || !this.sprite.anims) return;
-    const key = `${this.spriteKey}_${mode}_${dir}`;
-    if (this.sprite.anims.currentAnim?.key !== key) {
-      this.sprite.anims.play(key, true);
+    if (!this.sprite) return;
+    if (this.hasSheetAnims && this.sprite.anims) {
+      const key = `${this.spriteKey}_${mode}_${dir}`;
+      if (this.sprite.anims.currentAnim?.key !== key) {
+        this.sprite.anims.play(key, true);
+      }
+      return;
+    }
+
+    // Single-frame .webp character sprite support: flip on left/right
+    if (dir === 'left' && typeof this.sprite.setFlipX === 'function') {
+      this.sprite.setFlipX(true);
+    } else if (dir === 'right' && typeof this.sprite.setFlipX === 'function') {
+      this.sprite.setFlipX(false);
+    }
+  }
+
+  _applySingleFrameMotion(dtSeconds, moving, climbing = false) {
+    if (this.hasSheetAnims || !this.sprite) return;
+    if (!moving && !climbing) {
+      this.walkBobElapsed = 0;
+      if (typeof this.sprite.setAngle === 'function') this.sprite.setAngle(0);
+      if (typeof this.sprite.setScale === 'function') {
+        this.sprite.setScale(this.baseScaleX, this.baseScaleY);
+      }
+      return;
+    }
+
+    this.walkBobElapsed += dtSeconds * (climbing ? 10 : 12);
+    const sway = Math.sin(this.walkBobElapsed);
+    const hop = Math.abs(sway);
+    if (typeof this.sprite.setAngle === 'function') {
+      this.sprite.setAngle(sway * (climbing ? 5.5 : 3.5));
+    }
+    if (typeof this.sprite.setScale === 'function') {
+      this.sprite.setScale(this.baseScaleX * (1 - hop * 0.03), this.baseScaleY * (1 + hop * 0.045));
     }
   }
 
@@ -100,6 +141,7 @@ export class PlayerController {
       this.sprite.y -= climbSpeed * dtSeconds;
       const totalDist = Math.max(1, this.climbStartY - this.climbTargetY);
       this.climbProgress = Math.max(0, Math.min(1, (this.climbStartY - this.sprite.y) / totalDist));
+      this._applySingleFrameMotion(dtSeconds, false, true);
       this.sprite.setDepth?.(this.sprite.y);
       this.shadowSystem?.syncShadow(this.sprite, this.climbProgress);
 
@@ -107,6 +149,7 @@ export class PlayerController {
         const done = this.onClimbComplete;
         this.onClimbComplete = null;
         this.climbing = false;
+        this._applySingleFrameMotion(dtSeconds, false, false);
         if (typeof done === 'function') done();
       }
       return;
@@ -114,6 +157,7 @@ export class PlayerController {
 
     if (isPaused) {
       this._playAnim('idle', this.facing);
+      this._applySingleFrameMotion(dtSeconds, false, false);
       this.shadowSystem?.syncShadow(this.sprite, 0);
       return;
     }
@@ -139,6 +183,7 @@ export class PlayerController {
 
       this.facing = this._directionFromVector(nx, ny);
       this._playAnim('walk', this.facing);
+      this._applySingleFrameMotion(dtSeconds, true, false);
       this.footstepTimer -= dtSeconds;
       if (this.footstepTimer <= 0) {
         this.audioManager?.playSfx('footstep');
@@ -159,6 +204,7 @@ export class PlayerController {
           const cb = this.onArrive;
           this.onArrive = null;
           this._playAnim('idle', this.facing);
+          this._applySingleFrameMotion(dtSeconds, false, false);
           if (typeof cb === 'function') cb();
         }
       } else {
@@ -169,6 +215,7 @@ export class PlayerController {
         this.sprite.y += vy * step;
         this.facing = this._directionFromVector(vx, vy);
         this._playAnim('walk', this.facing);
+        this._applySingleFrameMotion(dtSeconds, true, false);
 
         this.footstepTimer -= dtSeconds;
         if (this.footstepTimer <= 0) {
@@ -178,6 +225,7 @@ export class PlayerController {
       }
     } else {
       this._playAnim('idle', this.facing);
+      this._applySingleFrameMotion(dtSeconds, false, false);
       this.footstepTimer = 0;
     }
 
