@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
+import { computeNearCharacterAnchor } from '../core/viewport.js';
 
 export class HudScene extends Phaser.Scene {
   constructor() {
@@ -58,13 +59,10 @@ export class HudScene extends Phaser.Scene {
     this.topRight.append(this.muteBtn, this.closeBtn);
     this.root.appendChild(this.topRight);
 
-    // Contextual bottom-right / bottom-center action buttons
-    this.actionBar = document.createElement('div');
-    this.actionBar.className = 'hud-action-bar rpg-interactive';
+    // Near-character floating contextual prompts (Talk / Enter / Exit ↑)
+    this.nearPlayerBar = document.createElement('div');
+    this.nearPlayerBar.className = 'hud-near-player rpg-interactive';
 
-    this.cancelBtn = this._makeActionButton('Cancel', 'hud-btn-cancel', () => {
-      this.scene.get('VillageScene')?.events.emit('hud:cancelAutoWalk');
-    });
     this.talkBtn = this._makeActionButton('Talk', 'hud-btn-talk', () => {
       this.scene.get('VillageScene')?.events.emit('hud:talk');
     });
@@ -74,9 +72,17 @@ export class HudScene extends Phaser.Scene {
     this.exitBtn = this._makeActionButton('Exit ↑', 'hud-btn-exit', () => {
       this.scene.get('VillageScene')?.events.emit('hud:exitTree');
     });
+    this.nearPlayerBar.append(this.talkBtn, this.enterBtn, this.exitBtn);
+    this.root.appendChild(this.nearPlayerBar);
 
-    this.actionBar.append(this.cancelBtn, this.talkBtn, this.enterBtn, this.exitBtn);
-    this.root.appendChild(this.actionBar);
+    // Bottom-center Cancel button while auto-walking
+    this.cancelBar = document.createElement('div');
+    this.cancelBar.className = 'hud-cancel-bar rpg-interactive';
+    this.cancelBtn = this._makeActionButton('Cancel', 'hud-btn-cancel', () => {
+      this.scene.get('VillageScene')?.events.emit('hud:cancelAutoWalk');
+    });
+    this.cancelBar.appendChild(this.cancelBtn);
+    this.root.appendChild(this.cancelBar);
 
     // Mobile virtual joystick (only shown on coarse-pointer / touch viewports)
     this._setupJoystick();
@@ -88,6 +94,23 @@ export class HudScene extends Phaser.Scene {
       this.enterBtn.hidden = !state.showEnter;
       if (state.enterLabel) this.enterBtn.textContent = state.enterLabel;
       this.exitBtn.hidden = !state.showExit;
+
+      const hasNearPrompt = Boolean(state.showTalk || state.showEnter || state.showExit);
+      this.nearPlayerBar.style.display = hasNearPrompt ? 'flex' : 'none';
+      if (hasNearPrompt && state.anchor) {
+        const boxW = Math.max(150, this.nearPlayerBar.offsetWidth || 190);
+        const boxH = Math.max(44, this.nearPlayerBar.offsetHeight || 92);
+        const pos = computeNearCharacterAnchor(
+          state.anchor.x,
+          state.anchor.y,
+          boxW,
+          boxH,
+          window.innerWidth,
+          window.innerHeight,
+        );
+        this.nearPlayerBar.style.left = `${pos.left}px`;
+        this.nearPlayerBar.style.top = `${pos.top}px`;
+      }
     };
 
     this.onAutoWalkState = (walking) => {

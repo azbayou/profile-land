@@ -601,6 +601,10 @@ export class VillageScene extends Phaser.Scene {
       ),
     );
 
+    const cam = this.cameras.main;
+    const screenX = (this.playerSprite.x - cam.worldView.x) * cam.zoom;
+    const screenY = (this.playerSprite.y - 46 - cam.worldView.y) * cam.zoom;
+
     this.game.events.emit('hud:contextUpdate', {
       showTalk: Boolean(this.nearbyNpc) && !paused,
       talkLabel: this.nearbyNpc ? `Talk: ${this.nearbyNpc.config.name}` : 'Talk',
@@ -608,6 +612,7 @@ export class VillageScene extends Phaser.Scene {
       enterLabel: this.nearbyBuilding ? `Enter ${this.nearbyBuilding.label}` : 'Enter',
       showExit: this.isOnExitTrigger && !paused,
       autoWalking: this.player.isAutoWalking(),
+      anchor: { x: screenX, y: screenY },
     });
   }
 }

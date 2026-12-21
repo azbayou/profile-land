@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeNearCharacterAnchor,
   computeResponsiveZoom,
   evaluateBuildingClick,
   formatDialogueLines,
@@ -47,4 +48,19 @@ test('sanitizePlayerName and formatDialogueLines handle trimming, length caps, a
     formatDialogueLines(['Hello, {playerName}!', 'Enjoy, {playerName}.'], '  Rina  '),
     ['Hello, Rina!', 'Enjoy, Rina.'],
   );
+});
+
+test('computeNearCharacterAnchor sits right of character, flips near right edge, and clamps vertically', () => {
+  const rightSide = computeNearCharacterAnchor(400, 300, 190, 92, 1280, 720);
+  assert.ok(rightSide.left > 400);
+  assert.ok(rightSide.top >= 64 && rightSide.top <= 720 - 92 - 20);
+
+  const flippedLeft = computeNearCharacterAnchor(1180, 300, 190, 92, 1280, 720);
+  assert.ok(flippedLeft.left < 1180 - 190);
+
+  const topClamped = computeNearCharacterAnchor(400, 10, 190, 92, 1280, 720);
+  assert.equal(topClamped.top, 64);
+
+  const bottomClamped = computeNearCharacterAnchor(400, 900, 190, 92, 1280, 720);
+  assert.equal(bottomClamped.top, 720 - 92 - 20);
 });

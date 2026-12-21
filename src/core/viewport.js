@@ -62,6 +62,35 @@ export function formatDialogueLines(lines, playerName) {
 }
 
 /**
+ * Computes screen position for floating action buttons (Talk/Enter/Exit) right beside
+ * the player character, flipping to the left near the right viewport edge and clamping safely.
+ */
+export function computeNearCharacterAnchor(
+  screenX,
+  screenY,
+  boxW = 190,
+  boxH = 92,
+  viewportW = 1280,
+  viewportH = 720,
+) {
+  const marginX = 12;
+  const marginTop = 64;
+  const marginBottom = 20;
+  const offsetX = 54;
+
+  let left = screenX + offsetX;
+  if (left + boxW > viewportW - marginX) {
+    left = screenX - boxW - offsetX;
+  }
+  left = Math.max(marginX, Math.min(viewportW - boxW - marginX, left));
+
+  let top = screenY - boxH * 0.65;
+  top = Math.max(marginTop, Math.min(viewportH - boxH - marginBottom, top));
+
+  return { left: Math.round(left), top: Math.round(top) };
+}
+
+/**
  * Isolates world clicks when the user interacts with HTML overlay controls.
  */
 export function isPointerOverUI(target) {

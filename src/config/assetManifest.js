@@ -58,6 +58,10 @@ export const ASSET_MANIFEST = {
   spirit_wisp: null,
   spirit_leaf: null,
 
+  // Custom Title & Character Select UI Screens
+  ui_title_screen: { type: 'image', path: './assets/ui/title-screen.webp' },
+  ui_character_select: { type: 'image', path: './assets/ui/character-select-screen.webp' },
+
   // Vertical Hanging Vine Curtain Halves — procedural
   vine_curtain_left: null,
   vine_curtain_right: null,

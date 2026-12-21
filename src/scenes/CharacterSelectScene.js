@@ -1,9 +1,17 @@
 import Phaser from 'phaser';
 import { sanitizePlayerName } from '../core/viewport.js';
 
-const CHARACTER_OPTIONS = [
-  { key: 'player_1', name: 'Knight', desc: 'Forest Swordsman' },
-  { key: 'player_2', name: 'Mage', desc: 'Ruby Staff Traveler' },
+const CHARACTER_SLOTS = [
+  {
+    key: 'player_1',
+    frame: { x0: 0.1055, y0: 0.268, x1: 0.5045, y1: 0.7315 },
+    inner: { x0: 0.145, y0: 0.305, x1: 0.465, y1: 0.692 },
+  },
+  {
+    key: 'player_2',
+    frame: { x0: 0.517, y0: 0.2685, x1: 0.9165, y1: 0.7315 },
+    inner: { x0: 0.556, y0: 0.305, x1: 0.876, y1: 0.692 },
+  },
 ];
 
 export class CharacterSelectScene extends Phaser.Scene {
@@ -15,10 +23,9 @@ export class CharacterSelectScene extends Phaser.Scene {
 
   create() {
     this.elements = [];
-    this.nameBox = null;
     this.nameInput = null;
-
     this.playerNameDraft = this.registry.get('playerName') || '';
+
     this._mountNameInput();
     this._buildLayout();
 
@@ -38,21 +45,14 @@ export class CharacterSelectScene extends Phaser.Scene {
     const overlay = document.getElementById('ui-overlay');
     if (!overlay) return;
 
-    const wrap = document.createElement('div');
-    wrap.className = 'char-name-wrap rpg-interactive';
-
-    const label = document.createElement('label');
-    label.className = 'char-name-label';
-    label.setAttribute('for', 'player-name-input');
-    label.textContent = 'Character Name';
-
     const input = document.createElement('input');
     input.id = 'player-name-input';
     input.type = 'text';
-    input.className = 'char-name-input';
+    input.className = 'char-name-input-embedded rpg-interactive';
     input.placeholder = 'Enter your name...';
     input.maxLength = 20;
     input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Character name');
     input.value = this.playerNameDraft;
 
     input.addEventListener('input', () => {
@@ -66,16 +66,13 @@ export class CharacterSelectScene extends Phaser.Scene {
       }
     });
 
-    wrap.append(label, input);
-    overlay.appendChild(wrap);
-    this.nameBox = wrap;
+    overlay.appendChild(input);
     this.nameInput = input;
   }
 
   _unmountNameInput() {
-    if (this.nameBox) {
-      this.nameBox.remove();
-      this.nameBox = null;
+    if (this.nameInput) {
+      this.nameInput.remove();
       this.nameInput = null;
     }
   }
@@ -96,7 +93,6 @@ export class CharacterSelectScene extends Phaser.Scene {
     const selectedCharacterKey = this.selectedKey;
     this._unmountNameInput();
 
-    // Launch curtain closed on top, then VillageScene + HudScene underneath
     this.scene.launch('VineCurtainScene');
     this.scene.launch('VillageScene', { selectedCharacterKey, playerName });
     this.scene.launch('HudScene');
@@ -108,98 +104,128 @@ export class CharacterSelectScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2;
     const cy = height / 2;
-    const isNarrow = width < 520;
 
-    const bg = this.add.rectangle(cx, cy, width, height, 0xdff2e1);
+    const bg = this.add.rectangle(cx, cy, width, height, 0xfbf3de);
     this.elements.push(bg);
 
-    if (this.textures.exists('map_base')) {
-      const preview = this.add.image(cx, cy, 'map_base');
-      const coverScale = Math.max(width / preview.width, height / preview.height);
-      preview.setScale(coverScale * 1.05).setAlpha(0.25);
-      this.elements.push(preview);
+    const hasArt = this.textures.exists('ui_character_select');
+    let imgX = cx - Math.min(width, height) * 0.45;
+    let imgY = cy - Math.min(width, height) * 0.45;
+    let imgW = Math.min(width, height) * 0.9;
+    let imgH = imgW;
+
+    if (hasArt) {
+      const img = this.add.image(cx, cy, 'ui_character_select').setOrigin(0.5);
+      const fitScale = Math.min(width / img.width, height / img.height);
+      img.setScale(fitScale);
+      imgW = img.width * fitScale;
+      imgH = img.height * fitScale;
+      imgX = cx - imgW / 2;
+      imgY = cy - imgH / 2;
+      this.elements.push(img);
     }
 
-    const heading = this.add
-      .text(cx, cy - 196, 'Choose Your Explorer', {
-        fontFamily: 'Georgia, Cambria, serif',
-        fontSize: isNarrow ? '25px' : '32px',
-        fontStyle: 'bold',
-        color: '#2b2d42',
-      })
-      .setOrigin(0.5);
+    // Character previews filling the two illustrated wooden frames (no text labels)
+    CHARACTER_SLOTS.forEach((slot) => {
+      const fx0 = imgX + imgW * slot.frame.x0;
+      const fy0 = imgY + imgH * slot.frame.y0;
+      const fw = imgW * (slot.frame.x1 - slot.frame.x0);
+      const fh = imgH * (slot.frame.y1 - slot.frame.y0);
+      const fcx = fx0 + fw / 2;
+      const fcy = fy0 + fh / 2;
 
-    const sub = this.add
-      .text(cx, cy - 160, 'Pick your hero and give them a name before entering the village.', {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '13px',
-        color: '#4a4d62',
-        align: 'center',
-        wordWrap: { width: Math.min(460, width - 32) },
-      })
-      .setOrigin(0.5);
+      const ix0 = imgX + imgW * slot.inner.x0;
+      const iy0 = imgY + imgH * slot.inner.y0;
+      const iw = imgW * (slot.inner.x1 - slot.inner.x0);
+      const ih = imgH * (slot.inner.y1 - slot.inner.y0);
+      const icx = ix0 + iw / 2;
+      const icy = iy0 + ih / 2;
 
-    this.elements.push(heading, sub);
+      const isSelected = this.selectedKey === slot.key;
 
-    const cardW = isNarrow ? 150 : 196;
-    const cardH = isNarrow ? 196 : 216;
-    const gap = isNarrow ? 18 : 34;
+      // Subtle warm highlight behind selected explorer
+      const highlight = this.add.rectangle(
+        icx,
+        icy,
+        iw * 1.02,
+        ih * 1.02,
+        isSelected ? 0xe7f2cc : 0x000000,
+        isSelected ? 0.36 : 0,
+      );
+      if (isSelected) {
+        highlight.setStrokeStyle(Math.max(3, Math.round(imgW * 0.005)), 0x6f964e, 0.92);
+      }
 
-    CHARACTER_OPTIONS.forEach((opt, i) => {
-      const offsetX = i === 0 ? -(cardW / 2 + gap / 2) : cardW / 2 + gap / 2;
-      const cardX = cx + offsetX;
-      const cardY = cy - 36;
-      const isSelected = this.selectedKey === opt.key;
-
-      const card = this.add
-        .rectangle(cardX, cardY, cardW, cardH, isSelected ? 0xfff8e7 : 0xe8dfc8)
-        .setStrokeStyle(isSelected ? 5 : 3, isSelected ? 0x6aa87c : 0x2b2d42)
-        .setInteractive({ useHandCursor: true });
-
-      const sprite = this.add.sprite(cardX, cardY, opt.key, 0).setOrigin(0.5, 0.5);
+      const sprite = this.add.sprite(icx, icy, slot.key, 0).setOrigin(0.5, 0.5);
       if (sprite.width > 0 && sprite.height > 0) {
-        const fitScale = Math.min((cardW - 24) / sprite.width, (cardH - 24) / sprite.height);
+        const fitScale = Math.min((iw * 0.94) / sprite.width, (ih * 0.94) / sprite.height);
         sprite.setScale(fitScale);
       }
-      const walkKey = `${opt.key}_walk_front`;
+      sprite.setAlpha(isSelected ? 1 : 0.76);
+
+      const walkKey = `${slot.key}_walk_front`;
       if (this.anims.exists(walkKey)) {
         sprite.play(walkKey);
       }
 
-      card.on('pointerdown', () => {
-        this.selectedKey = opt.key;
+      const zone = this.add
+        .zone(fcx, fcy, fw, fh)
+        .setInteractive({ useHandCursor: true });
+
+      zone.on('pointerdown', () => {
+        if (this.selectedKey === slot.key) return;
+        this.selectedKey = slot.key;
         this.registry.get('audioManager')?.playSfx('buildingClick');
         this._clearLayout();
         this._buildLayout();
       });
 
-      this.elements.push(card, sprite);
+      this.elements.push(highlight, sprite, zone);
     });
 
-    // Position the HTML character name input neatly between the cards and Enter Village button
-    if (this.nameBox) {
-      this.nameBox.style.top = `${Math.round(cy + 88)}px`;
+    // Embed the HTML name input cleanly inside the cleaned illustrated wooden bar
+    if (this.nameInput) {
+      const nx = imgX + imgW * 0.275;
+      const ny = imgY + imgH * 0.783;
+      const nw = imgW * 0.51;
+      const nh = imgH * 0.062;
+      this.nameInput.style.left = `${Math.round(nx)}px`;
+      this.nameInput.style.top = `${Math.round(ny)}px`;
+      this.nameInput.style.width = `${Math.round(nw)}px`;
+      this.nameInput.style.height = `${Math.round(nh)}px`;
+      this.nameInput.style.fontSize = `${Math.max(12, Math.min(24, Math.round(imgH * 0.03)))}px`;
     }
 
-    const enterBtn = this.add
-      .rectangle(cx, cy + 190, 224, 52, 0x88d498)
-      .setStrokeStyle(3.5, 0x2b2d42)
-      .setInteractive({ useHandCursor: true });
-    const enterText = this.add
-      .text(cx, cy + 190, 'Enter Village', {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '19px',
-        fontStyle: 'bold',
-        color: '#2b2d42',
-      })
-      .setOrigin(0.5);
+    // Interactive hit zone over the illustrated Enter Village button
+    const bx0 = imgX + imgW * 0.28;
+    const bx1 = imgX + imgW * 0.7195;
+    const by0 = imgY + imgH * 0.866;
+    const by1 = imgY + imgH * 0.9894;
+    const bw = bx1 - bx0;
+    const bh = by1 - by0;
+    const bcx = (bx0 + bx1) / 2;
+    const bcy = (by0 + by1) / 2;
 
-    enterBtn.on('pointerover', () => enterBtn.setFillStyle(0xa8e6cf));
-    enterBtn.on('pointerout', () => enterBtn.setFillStyle(0x88d498));
-    enterBtn.on('pointerdown', () => {
+    const btnGlow = this.add
+      .rectangle(bcx, bcy, bw * 0.92, bh * 0.8, 0xfff5d6, 0)
+      .setStrokeStyle(0, 0x7b5736, 0);
+
+    const enterZone = this.add
+      .zone(bcx, bcy, bw, bh)
+      .setInteractive({ useHandCursor: true });
+
+    enterZone.on('pointerover', () => {
+      btnGlow.setFillStyle(0xffe9a8, 0.22);
+      btnGlow.setStrokeStyle(3, 0x8b6946, 0.65);
+    });
+    enterZone.on('pointerout', () => {
+      btnGlow.setFillStyle(0xfff5d6, 0);
+      btnGlow.setStrokeStyle(0, 0x7b5736, 0);
+    });
+    enterZone.on('pointerdown', () => {
       this._confirmSelection();
     });
 
-    this.elements.push(enterBtn, enterText);
+    this.elements.push(btnGlow, enterZone);
   }
 }

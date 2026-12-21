@@ -1,16 +1,22 @@
 :root {
-  --ink: #2b2d42;
-  --cream: #fff8e7;
-  --parchment: #e8dfc8;
-  --stone: #c7bfb2;
-  --mint: #a8e6cf;
-  --sage: #88d498;
-  --moss: #6aa87c;
-  --wood: #b57c58;
-  --clay: #c97b63;
-  --aqua: #8be0db;
-  --berry: #7a5195;
-  --rose: #e07a8a;
+  --ink: #3c2a1a;
+  --ink-dark: #2f2014;
+  --wood-dark: #6b4b2f;
+  --wood-mid: #8f6841;
+  --wood-light: #b68c5e;
+  --parchment-light: #fbf3de;
+  --parchment: #f3e4c3;
+  --parchment-deep: #e6d1a8;
+  --plaque-top: #f2dfb8;
+  --plaque-bot: #d4b07e;
+  --stone: #9e9689;
+  --stone-hi: #bfb7a8;
+  --moss: #7f9a52;
+  --moss-dark: #5e743b;
+  --sepia: #5c432b;
+  --sepia-muted: #7e6143;
+  --rose: #c96c62;
+  --aqua: #88cfca;
 }
 
 * {
@@ -25,7 +31,7 @@ body {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: #dff2e1;
+  background: var(--parchment-light);
   color: var(--ink);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -62,14 +68,15 @@ body {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));
-  background: var(--cream);
-  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment-deep));
+  border: 3px solid var(--wood-dark);
   border-radius: 999px;
   padding: 6px 14px;
   font-family: Georgia, Cambria, serif;
   font-weight: 700;
   font-size: 14px;
-  box-shadow: 0 3px 0 rgba(43, 36, 56, 0.25);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 231, 0.7), 0 3px 0 rgba(47, 32, 20, 0.28);
 }
 
 .hud-top-right {
@@ -83,64 +90,92 @@ body {
 .hud-icon-btn {
   width: 42px;
   height: 42px;
-  border-radius: 14px;
-  border: 3px solid var(--ink);
-  background: var(--cream);
+  border-radius: 12px;
+  border: 3px solid var(--wood-dark);
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment-deep));
   color: var(--ink);
   font-size: 18px;
   font-weight: 800;
   cursor: pointer;
   display: grid;
   place-items: center;
-  box-shadow: 0 3px 0 rgba(43, 36, 56, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 231, 0.65), 0 3px 0 rgba(47, 32, 20, 0.28);
 }
 
 .hud-icon-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(43, 36, 56, 0.25);
+  box-shadow: 0 1px 0 rgba(47, 32, 20, 0.28);
 }
 
 .hud-close-btn {
-  background: var(--rose);
-  color: var(--cream);
+  background: linear-gradient(180deg, #dd8678, var(--rose));
+  color: #fff8e7;
 }
 
-.hud-action-bar {
+/* Floating near-character action stack (Talk / Enter / Exit ↑) */
+.hud-near-player {
   position: absolute;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(18px, env(safe-area-inset-bottom));
-  display: flex;
+  display: none;
   flex-direction: column;
-  gap: 10px;
-  align-items: flex-end;
+  gap: 8px;
+  align-items: flex-start;
+  z-index: 26;
+  pointer-events: auto;
+  transition: left 60ms linear, top 60ms linear;
+}
+
+/* Dedicated bottom-center Cancel pill during auto-walk */
+.hud-cancel-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  z-index: 27;
 }
 
 .hud-action-btn {
-  border: 3.5px solid var(--ink);
-  border-radius: 16px;
-  padding: 10px 18px;
-  font-size: 15px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--ink);
-  background: var(--sage);
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment));
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(43, 36, 56, 0.28);
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 0 rgba(47, 32, 20, 0.28);
+}
+
+.hud-action-btn:hover {
+  filter: brightness(1.03);
+}
+
+.hud-action-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(47, 32, 20, 0.28);
 }
 
 .hud-action-btn[hidden] {
   display: none !important;
 }
 
+.hud-btn-enter {
+  background: linear-gradient(180deg, #b8e3a8, #8ec485);
+}
+
 .hud-btn-cancel {
-  background: var(--parchment);
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
+  border-color: var(--wood-dark);
 }
 
 .hud-btn-exit {
-  background: var(--aqua);
+  background: linear-gradient(180deg, #b4ebe7, var(--aqua));
 }
 
 .hud-btn-talk {
-  background: var(--cream);
+  background: linear-gradient(180deg, #fffaf0, #f5e6c8);
 }
 
 /* Mobile Virtual Joystick */
@@ -151,20 +186,21 @@ body {
   width: 112px;
   height: 112px;
   border-radius: 50%;
-  background: rgba(255, 248, 231, 0.55);
-  border: 3.5px solid var(--ink);
+  background: rgba(246, 234, 205, 0.62);
+  border: 3.5px solid var(--wood-dark);
   display: grid;
   place-items: center;
   touch-action: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 248, 231, 0.5);
 }
 
 .hud-joystick-knob {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: var(--sage);
-  border: 3px solid var(--ink);
-  box-shadow: 0 3px 0 rgba(43, 36, 56, 0.25);
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
+  border: 3px solid var(--wood-dark);
+  box-shadow: 0 3px 0 rgba(47, 32, 20, 0.28);
   pointer-events: none;
 }
 
@@ -174,31 +210,37 @@ body {
   top: max(64px, calc(env(safe-area-inset-top) + 52px));
   left: 50%;
   transform: translateX(-50%);
-  background: var(--cream);
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment));
   color: var(--ink);
-  border: 3px solid var(--ink);
-  border-radius: 14px;
+  border: 3px solid var(--wood-dark);
+  border-radius: 12px;
   padding: 9px 16px;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 4px 0 rgba(43, 36, 56, 0.22);
+  box-shadow: 0 4px 0 rgba(47, 32, 20, 0.24);
   max-width: calc(100vw - 32px);
   text-align: center;
   z-index: 40;
 }
 
-/* Dialogue Box */
+/* Dialogue Box (Matching Parchment & Timber) */
 .rpg-dialogue {
   position: absolute;
   left: 50%;
   bottom: max(18px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(620px, calc(100vw - 24px));
-  background: var(--cream);
-  border: 4px solid var(--ink);
-  border-radius: 20px;
+  width: min(640px, calc(100vw - 24px));
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 252, 240, 0.6), transparent 55%),
+    linear-gradient(180deg, var(--parchment-light), var(--parchment));
+  border: 5px solid var(--wood-mid);
+  border-radius: 12px;
+  outline: 2.5px solid var(--ink-dark);
   padding: 14px 18px 12px;
-  box-shadow: 0 6px 0 rgba(43, 36, 56, 0.28);
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    inset 0 0 18px rgba(143, 104, 65, 0.16),
+    0 7px 0 rgba(47, 32, 20, 0.3);
   cursor: pointer;
   z-index: 35;
 }
@@ -213,22 +255,25 @@ body {
 .rpg-dialogue-name {
   font-family: Georgia, Cambria, serif;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 18px;
+  color: var(--ink);
 }
 
 .rpg-dialogue-role {
-  background: var(--mint);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
+  border: 2px solid var(--wood-dark);
+  border-radius: 6px;
   padding: 1px 9px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .rpg-dialogue-text {
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
+  color: var(--sepia);
   min-height: 44px;
 }
 
@@ -241,132 +286,255 @@ body {
 .rpg-dialogue-hint {
   font-size: 12px;
   font-weight: 700;
-  color: #5b5e73;
+  color: var(--sepia-muted);
 }
 
-/* Portfolio & Confirm Modals */
+/* ============================================================================
+   Portfolio Modal — Weathered Timber, Aged Parchment, Stone Rivets & Moss
+   ============================================================================ */
 .rpg-modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(43, 36, 56, 0.45);
+  background: rgba(44, 31, 20, 0.56);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: 18px;
   z-index: 50;
 }
 
 .rpg-modal-card {
-  width: min(760px, 100%);
-  max-height: min(86dvh, 760px);
+  position: relative;
+  width: min(840px, 100%);
+  max-height: min(88dvh, 780px);
   display: flex;
   flex-direction: column;
-  background: var(--cream);
-  border: 4px solid var(--ink);
-  border-radius: 22px;
-  box-shadow: 0 8px 0 rgba(43, 36, 56, 0.3);
+  background:
+    radial-gradient(circle at 15% 12%, rgba(255, 250, 232, 0.72), transparent 45%),
+    radial-gradient(circle at 86% 88%, rgba(212, 180, 130, 0.32), transparent 48%),
+    linear-gradient(180deg, #faf1db 0%, #f1e1bf 100%);
+  border: 7px solid var(--wood-mid);
+  border-radius: 10px;
+  outline: 3px solid var(--ink-dark);
+  box-shadow:
+    inset 0 0 0 2px var(--ink-dark),
+    inset 0 0 26px rgba(122, 86, 48, 0.18),
+    0 14px 34px rgba(28, 18, 10, 0.45);
   overflow: hidden;
 }
 
+/* Header with weathered timber divider bar & moss tufts at edges */
 .rpg-modal-header {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 16px 20px;
-  background: var(--mint);
-  border-bottom: 3.5px solid var(--ink);
+  padding: 18px 24px 16px;
+  background: transparent;
+  border-bottom: 6px solid var(--wood-mid);
+  box-shadow:
+    inset 0 -2px 0 var(--ink-dark),
+    0 2px 0 var(--ink-dark);
+}
+
+.rpg-modal-header::before,
+.rpg-modal-header::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  width: 34px;
+  height: 11px;
+  background:
+    radial-gradient(circle at 30% 60%, var(--moss) 4px, transparent 5px),
+    radial-gradient(circle at 60% 45%, #95b162 4.5px, transparent 5.5px),
+    radial-gradient(circle at 82% 70%, var(--moss-dark) 3.5px, transparent 4.5px);
+  pointer-events: none;
+}
+
+.rpg-modal-header::before {
+  left: 10px;
+}
+
+.rpg-modal-header::after {
+  right: 10px;
+  transform: scaleX(-1);
 }
 
 .rpg-modal-sub {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #365842;
+  letter-spacing: 0.08em;
+  color: var(--sepia-muted);
 }
 
 .rpg-modal-title {
   margin: 2px 0 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: 24px;
-  line-height: 1.15;
+  font-family: Georgia, Cambria, 'Times New Roman', serif;
+  font-size: 28px;
+  line-height: 1.12;
+  color: #4a2f1a;
+  text-shadow: 0 1px 0 rgba(255, 250, 232, 0.8);
 }
 
+/* Timber & stone-rivet Close button */
 .rpg-close-btn {
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  background: var(--cream);
+  position: relative;
+  border: 2.5px solid var(--ink-dark);
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
   color: var(--ink);
   font-weight: 800;
-  padding: 8px 14px;
+  font-size: 14px;
+  padding: 9px 20px;
   cursor: pointer;
+  box-shadow:
+    inset 0 0 0 2px #9e754a,
+    inset 0 2px 0 rgba(255, 248, 224, 0.65),
+    0 3px 0 rgba(47, 32, 20, 0.35);
 }
 
+.rpg-close-btn:hover {
+  filter: brightness(1.04);
+}
+
+.rpg-close-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px #9e754a, 0 1px 0 rgba(47, 32, 20, 0.35);
+}
+
+/* Scrollable body with weathered wooden scrollbar */
 .rpg-modal-body {
-  padding: 18px 20px;
+  padding: 20px 22px 22px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #b48a5c #ead7b3;
+}
+
+.rpg-modal-body::-webkit-scrollbar {
+  width: 12px;
+}
+
+.rpg-modal-body::-webkit-scrollbar-track {
+  background: #ead7b3;
+  border-left: 2px solid var(--wood-dark);
+}
+
+.rpg-modal-body::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #b88e60, #977046);
+  border: 2px solid var(--ink-dark);
+  border-radius: 6px;
 }
 
 .rpg-modal-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
+/* Inner timber-framed card with 4 stone corner rivets & subtle moss accents */
 .rpg-card {
-  background: #fffdf7;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  padding: 14px 16px;
-  box-shadow: 0 3px 0 rgba(43, 36, 56, 0.14);
+  position: relative;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(255, 252, 240, 0.55), transparent 55%),
+    linear-gradient(180deg, #fbf3de, #f3e4c2);
+  border: 5px solid var(--wood-mid);
+  border-radius: 6px;
+  outline: 2.5px solid var(--ink-dark);
+  padding: 16px 20px;
+  box-shadow:
+    inset 0 0 0 1.5px var(--ink-dark),
+    inset 0 0 14px rgba(133, 94, 54, 0.14),
+    0 4px 0 rgba(47, 32, 20, 0.2);
+}
+
+/* Stone corner rivet plates using layered background */
+.rpg-card::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  background:
+    /* 4 stone corner brackets */
+    linear-gradient(var(--stone), var(--stone)) top left / 15px 15px no-repeat,
+    linear-gradient(var(--stone), var(--stone)) top right / 15px 15px no-repeat,
+    linear-gradient(var(--stone), var(--stone)) bottom left / 15px 15px no-repeat,
+    linear-gradient(var(--stone), var(--stone)) bottom right / 15px 15px no-repeat;
+  border-radius: 4px;
+  opacity: 0;
+}
+
+/* Crisp SVG corner stone-rivets + tiny moss tufts on every inner card */
+.rpg-card {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%239d9487' stroke='%232f2014' stroke-width='2'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%234b4238'/%3E%3Ccircle cx='20' cy='5' r='3.5' fill='%237f9a52'/%3E%3Ccircle cx='23' cy='7' r='2.5' fill='%2395b162'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='scale(-1,1) translate(-26,0)'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%239d9487' stroke='%232f2014' stroke-width='2'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%234b4238'/%3E%3Ccircle cx='19' cy='5' r='3' fill='%237f9a52'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='scale(1,-1) translate(0,-26)'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%239d9487' stroke='%232f2014' stroke-width='2'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%234b4238'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='scale(-1,-1) translate(-26,-26)'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%239d9487' stroke='%232f2014' stroke-width='2'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%234b4238'/%3E%3Ccircle cx='19' cy='4' r='3' fill='%237f9a52'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, #fbf3de, #f3e4c2);
+  background-position:
+    top -5px left -5px,
+    top -5px right -5px,
+    bottom -5px left -5px,
+    bottom -5px right -5px,
+    center;
+  background-repeat: no-repeat;
+  background-size: 26px 26px, 26px 26px, 26px 26px, 26px 26px, cover;
 }
 
 .rpg-card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
 .rpg-card-title {
-  font-weight: 800;
-  font-size: 16px;
+  font-family: Georgia, Cambria, serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--ink);
 }
 
 .rpg-card-sub {
   font-size: 13px;
-  font-weight: 600;
-  color: #4f5368;
+  font-weight: 700;
+  color: var(--sepia);
+  margin-top: 1px;
 }
 
 .rpg-lead,
 .rpg-body {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
-  color: #393b50;
+  font-size: 14.5px;
+  line-height: 1.58;
+  color: var(--sepia);
 }
 
 .rpg-muted {
   margin: 0;
   font-size: 14px;
-  color: #62667a;
+  color: var(--sepia-muted);
 }
 
+/* Chamfered wooden-parchment plaques for Dates, Tags & Links */
 .rpg-badge {
-  background: var(--parchment);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 11px;
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
+  border: 2px solid var(--wood-dark);
+  border-radius: 5px;
+  padding: 3px 12px;
+  font-size: 12px;
   font-weight: 800;
+  color: var(--ink);
   white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.7), 0 2px 0 rgba(47, 32, 20, 0.22);
 }
 
 .rpg-badge-accent {
-  background: var(--sage);
+  background: linear-gradient(180deg, #b8cf88, #8ea85c);
+  color: #2f2014;
 }
 
 .rpg-contact-row {
@@ -381,6 +549,7 @@ body {
 .rpg-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
+  color: var(--ink);
   word-break: break-all;
 }
 
@@ -396,48 +565,57 @@ body {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  background: var(--mint);
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
   color: var(--ink);
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
+  border: 2px solid var(--wood-dark);
+  border-radius: 5px;
   padding: 6px 14px;
   font-size: 13px;
   font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.7), 0 2px 0 rgba(47, 32, 20, 0.25);
+}
+
+.rpg-pill-link:hover {
+  filter: brightness(1.04);
 }
 
 .rpg-tag {
-  background: var(--parchment);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 12px;
+  background: linear-gradient(180deg, var(--plaque-top), #dfbf8f);
+  border: 2px solid var(--wood-dark);
+  border-radius: 5px;
+  padding: 3px 11px;
+  font-size: 12.5px;
   font-weight: 700;
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.65), 0 2px 0 rgba(47, 32, 20, 0.2);
 }
 
 .rpg-skill-group + .rpg-skill-group {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .rpg-skill-cat {
   font-size: 12px;
   font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #555970;
+  color: var(--sepia);
+  margin-bottom: 4px;
 }
 
 .rpg-projects-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
 }
 
 .rpg-project-img {
   width: 100%;
-  height: 140px;
+  height: 145px;
   object-fit: cover;
-  border-radius: 10px;
-  border: 2.5px solid var(--ink);
-  margin-bottom: 8px;
+  border-radius: 6px;
+  border: 2.5px solid var(--wood-dark);
+  margin-bottom: 10px;
 }
 
 .rpg-project-link {
@@ -452,23 +630,26 @@ body {
 }
 
 .rpg-modal-footer-link a {
-  color: var(--ink);
+  color: var(--wood-dark);
 }
 
+/* Exit Confirm Card (Parchment & Timber) */
 .rpg-confirm-card {
-  width: min(360px, 100%);
-  background: var(--cream);
-  border: 4px solid var(--ink);
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 0 8px 0 rgba(43, 36, 56, 0.3);
+  width: min(370px, 100%);
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment));
+  border: 6px solid var(--wood-mid);
+  border-radius: 10px;
+  outline: 3px solid var(--ink-dark);
+  padding: 22px;
+  box-shadow: inset 0 0 0 2px var(--ink-dark), 0 10px 26px rgba(28, 18, 10, 0.42);
   text-align: center;
 }
 
 .rpg-confirm-title {
   margin: 0 0 8px;
   font-family: Georgia, Cambria, serif;
-  font-size: 22px;
+  font-size: 23px;
+  color: #4a2f1a;
 }
 
 .rpg-confirm-actions {
@@ -479,86 +660,75 @@ body {
 }
 
 .rpg-btn {
-  border: 3px solid var(--ink);
-  border-radius: 12px;
+  border: 2.5px solid var(--ink-dark);
+  border-radius: 7px;
   padding: 9px 18px;
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
   color: var(--ink);
+  box-shadow: 0 2px 0 rgba(47, 32, 20, 0.28);
 }
 
 .rpg-btn-small {
   padding: 6px 12px;
   font-size: 12px;
-  background: var(--sage);
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
 }
 
 .rpg-btn-primary {
-  background: var(--rose);
-  color: var(--cream);
+  background: linear-gradient(180deg, #dd8678, var(--rose));
+  color: #fff8e7;
 }
 
 .rpg-btn-secondary {
-  background: var(--parchment);
+  background: linear-gradient(180deg, var(--parchment-light), var(--parchment-deep));
 }
 
-/* Character Select Name Input */
-.char-name-wrap {
+/* Transparent embedded name input directly over Character Select's wooden name bar */
+.char-name-input-embedded {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(296px, calc(100vw - 40px));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  z-index: 30;
-}
-
-.char-name-label {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink);
-  background: var(--cream);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  padding: 2px 10px;
-}
-
-.char-name-input {
-  width: 100%;
-  border: 3.5px solid var(--ink);
-  border-radius: 14px;
-  background: var(--cream);
-  color: var(--ink);
-  padding: 10px 14px;
-  font-size: 15px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #4a2f1a;
+  font-family: Georgia, Cambria, serif;
   font-weight: 700;
   text-align: center;
   outline: none;
-  box-shadow: 0 3px 0 rgba(43, 36, 56, 0.2);
+  padding: 0 12px;
+  z-index: 30;
 }
 
-.char-name-input:focus {
-  border-color: var(--moss);
-  background: #fffdf7;
+.char-name-input-embedded::placeholder {
+  color: #8b6a44;
+  opacity: 0.85;
+}
+
+.char-name-input-embedded:focus {
+  background: rgba(255, 250, 232, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(127, 154, 82, 0.65);
 }
 
 @media (max-width: 560px) {
   .rpg-modal-header {
-    padding: 12px 14px;
+    padding: 14px 16px 12px;
   }
   .rpg-modal-body {
     padding: 14px;
   }
   .rpg-modal-title {
-    font-size: 20px;
+    font-size: 22px;
+  }
+  .rpg-card {
+    padding: 14px 15px;
   }
   .hud-title-pill {
     font-size: 12px;
     padding: 5px 11px;
+  }
+  .hud-action-btn {
+    padding: 8px 14px;
+    font-size: 13px;
   }
 }
