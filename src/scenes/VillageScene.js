@@ -285,17 +285,35 @@ export class VillageScene extends Phaser.Scene {
       sprite.setInteractive({ useHandCursor: true });
       this.shadowSystem.attachShadow(sprite, 10);
 
-      // Speech bubble icon shown when player enters proximity
-      const bubbleOffsetY = Math.max(96, (sprite.displayHeight || 112) + 10);
-      const bubble = this.add
-        .text(sprite.x, sprite.y - bubbleOffsetY, '💬', {
-          fontSize: '24px',
-          backgroundColor: '#fff8e7',
-          padding: { x: 6, y: 2 },
-        })
-        .setOrigin(0.5)
-        .setDepth(sprite.y + 20)
-        .setVisible(false);
+      // Custom wooden-vine speech bubble icon shown when player enters proximity
+      const bubbleOffsetY = Math.max(96, (sprite.displayHeight || 112) + 8);
+      let bubble;
+      if (this.textures.exists('ui_talk_bubble')) {
+        bubble = this.add
+          .image(sprite.x, sprite.y - bubbleOffsetY, 'ui_talk_bubble')
+          .setOrigin(0.5, 1)
+          .setDepth(sprite.y + 20)
+          .setVisible(false)
+          .setInteractive({ useHandCursor: true });
+        if (bubble.height > 0) {
+          bubble.setScale(46 / bubble.height);
+        }
+        bubble.on('pointerdown', (pointer) => {
+          if (isPointerOverUI(pointer?.event?.target)) return;
+          this._openNpcDialogue(record);
+        });
+      } else {
+        bubble = this.add
+          .text(sprite.x, sprite.y - bubbleOffsetY, '...', {
+            fontSize: '18px',
+            color: '#3c2a1a',
+            backgroundColor: '#fbf3de',
+            padding: { x: 8, y: 2 },
+          })
+          .setOrigin(0.5, 1)
+          .setDepth(sprite.y + 20)
+          .setVisible(false);
+      }
       this.speechBubbles.set(npc.id, bubble);
 
       let controller;

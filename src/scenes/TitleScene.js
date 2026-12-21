@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
+import { createVillageBackdrop } from './renderVillageBackdrop.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -31,20 +32,27 @@ export class TitleScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2;
     const cy = height / 2;
+    const isDesktop = width >= 820;
 
-    // Seamless warm parchment backdrop matching the illustrated frame
-    const bg = this.add.rectangle(cx, cy, width, height, 0xfbf3de);
-    this.elements.push(bg);
+    // Live village map backdrop matching the illustrated farm & animal-pens framing
+    const backdrop = createVillageBackdrop(this, 1280, 1260);
+    this.elements.push(backdrop);
 
     if (this.textures.exists('ui_title_screen')) {
       const img = this.add.image(cx, cy, 'ui_title_screen').setOrigin(0.5);
-      const fitScale = Math.min(width / img.width, height / img.height);
+      const maxW = isDesktop ? Math.min(width * 0.4, 560) : width * 0.9;
+      const maxH = isDesktop ? height * 0.56 : height * 0.62;
+      const fitScale = Math.min(maxW / img.width, maxH / img.height);
       img.setScale(fitScale);
+
       const imgW = img.width * fitScale;
       const imgH = img.height * fitScale;
       const imgX = cx - imgW / 2;
       const imgY = cy - imgH / 2;
-      this.elements.push(img);
+
+      // Soft warm drop shadow behind the floating Start panel
+      const panelShadow = this.add.rectangle(cx + 4, cy + 10, imgW, imgH, 0x1e140a, 0.36);
+      this.elements.push(panelShadow, img);
 
       // Interactive hit zone over the illustrated Start button
       const bx0 = imgX + imgW * 0.316;
@@ -65,8 +73,8 @@ export class TitleScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
 
       startZone.on('pointerover', () => {
-        hoverGlow.setFillStyle(0xffe9a8, 0.22);
-        hoverGlow.setStrokeStyle(3, 0x8b6946, 0.65);
+        hoverGlow.setFillStyle(0xffe9a8, 0.24);
+        hoverGlow.setStrokeStyle(3, 0x8b6946, 0.72);
       });
       startZone.on('pointerout', () => {
         hoverGlow.setFillStyle(0xfff5d6, 0);
@@ -81,13 +89,12 @@ export class TitleScene extends Phaser.Scene {
 
       this.elements.push(hoverGlow, startZone);
     } else {
-      // Minimal fallback if title artwork is missing
       const btn = this.add
-        .rectangle(cx, cy + 60, 200, 56, 0xe8d4ae)
+        .rectangle(cx, cy + 40, 200, 56, 0xe8d4ae)
         .setStrokeStyle(4, 0x5c3f24)
         .setInteractive({ useHandCursor: true });
       const label = this.add
-        .text(cx, cy + 60, 'Start', {
+        .text(cx, cy + 40, 'Start', {
           fontFamily: 'Georgia, Cambria, serif',
           fontSize: '22px',
           fontStyle: 'bold',
@@ -103,14 +110,14 @@ export class TitleScene extends Phaser.Scene {
       this.elements.push(btn, label);
     }
 
-    // Subtle classic portfolio link styled in matching parchment/timber tone
+    // Subtle classic portfolio link at bottom edge
     const classicLink = this.add
-      .text(cx, height - 18, 'Classic Portfolio (bay.is-a.dev) ↗', {
+      .text(cx, height - 16, 'Classic Portfolio (bay.is-a.dev) ↗', {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',
-        color: '#6b4d31',
-        backgroundColor: '#f5e8ca',
+        color: '#4a2f1a',
+        backgroundColor: '#f7ebd1',
         padding: { x: 10, y: 4 },
       })
       .setOrigin(0.5, 1)

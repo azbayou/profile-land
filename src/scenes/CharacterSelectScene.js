@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { sanitizePlayerName } from '../core/viewport.js';
+import { createVillageBackdrop } from './renderVillageBackdrop.js';
 
 const CHARACTER_SLOTS = [
   {
@@ -104,25 +105,33 @@ export class CharacterSelectScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2;
     const cy = height / 2;
+    const isDesktop = width >= 820;
 
-    const bg = this.add.rectangle(cx, cy, width, height, 0xfbf3de);
-    this.elements.push(bg);
+    // Live village map backdrop matching the illustrated farm & animal-pens framing
+    const backdrop = createVillageBackdrop(this, 1280, 1260);
+    this.elements.push(backdrop);
 
     const hasArt = this.textures.exists('ui_character_select');
-    let imgX = cx - Math.min(width, height) * 0.45;
-    let imgY = cy - Math.min(width, height) * 0.45;
-    let imgW = Math.min(width, height) * 0.9;
-    let imgH = imgW;
+    let imgW = isDesktop ? Math.min(width * 0.42, 540) : width * 0.92;
+    let imgH = isDesktop ? Math.min(height * 0.62, 560) : height * 0.8;
+    let imgX = cx - imgW / 2;
+    let imgY = cy - imgH / 2;
 
     if (hasArt) {
       const img = this.add.image(cx, cy, 'ui_character_select').setOrigin(0.5);
-      const fitScale = Math.min(width / img.width, height / img.height);
+      const maxW = isDesktop ? Math.min(width * 0.42, 540) : width * 0.92;
+      const maxH = isDesktop ? Math.min(height * 0.62, 560) : height * 0.8;
+      const fitScale = Math.min(maxW / img.width, maxH / img.height);
       img.setScale(fitScale);
+
       imgW = img.width * fitScale;
       imgH = img.height * fitScale;
       imgX = cx - imgW / 2;
       imgY = cy - imgH / 2;
-      this.elements.push(img);
+
+      // Soft warm drop shadow behind the floating Choose Your Explorer panel
+      const panelShadow = this.add.rectangle(cx + 4, cy + 10, imgW, imgH, 0x1e140a, 0.36);
+      this.elements.push(panelShadow, img);
     }
 
     // Character previews filling the two illustrated wooden frames (no text labels)
@@ -143,7 +152,6 @@ export class CharacterSelectScene extends Phaser.Scene {
 
       const isSelected = this.selectedKey === slot.key;
 
-      // Subtle warm highlight behind selected explorer
       const highlight = this.add.rectangle(
         icx,
         icy,
@@ -153,7 +161,7 @@ export class CharacterSelectScene extends Phaser.Scene {
         isSelected ? 0.36 : 0,
       );
       if (isSelected) {
-        highlight.setStrokeStyle(Math.max(3, Math.round(imgW * 0.005)), 0x6f964e, 0.92);
+        highlight.setStrokeStyle(Math.max(2.5, Math.round(imgW * 0.006)), 0x6f964e, 0.92);
       }
 
       const sprite = this.add.sprite(icx, icy, slot.key, 0).setOrigin(0.5, 0.5);
@@ -183,7 +191,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       this.elements.push(highlight, sprite, zone);
     });
 
-    // Embed the HTML name input cleanly inside the cleaned illustrated wooden bar
+    // Embedded HTML name input cleanly aligned inside the wooden bar
     if (this.nameInput) {
       const nx = imgX + imgW * 0.275;
       const ny = imgY + imgH * 0.783;
@@ -193,7 +201,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       this.nameInput.style.top = `${Math.round(ny)}px`;
       this.nameInput.style.width = `${Math.round(nw)}px`;
       this.nameInput.style.height = `${Math.round(nh)}px`;
-      this.nameInput.style.fontSize = `${Math.max(12, Math.min(24, Math.round(imgH * 0.03)))}px`;
+      this.nameInput.style.fontSize = `${Math.max(11, Math.min(18, Math.round(imgH * 0.032)))}px`;
     }
 
     // Interactive hit zone over the illustrated Enter Village button
@@ -215,8 +223,8 @@ export class CharacterSelectScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
 
     enterZone.on('pointerover', () => {
-      btnGlow.setFillStyle(0xffe9a8, 0.22);
-      btnGlow.setStrokeStyle(3, 0x8b6946, 0.65);
+      btnGlow.setFillStyle(0xffe9a8, 0.24);
+      btnGlow.setStrokeStyle(3, 0x8b6946, 0.72);
     });
     enterZone.on('pointerout', () => {
       btnGlow.setFillStyle(0xfff5d6, 0);
