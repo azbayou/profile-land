@@ -41,6 +41,7 @@ export const ASSET_MANIFEST = {
   // Playable Characters (custom .webp sprites; player_2 supports 4-dir front/back/left/right)
   player_1: { type: 'image', path: './assets/characters/player-1.webp' },
   player_2: { type: 'image', path: './assets/characters/player-2.webp' },
+  player_2_select: { type: 'image', path: './assets/characters/player-2-select.webp' },
   player_2_back: { type: 'image', path: './assets/characters/player-2-back.webp' },
   player_2_left: { type: 'image', path: './assets/characters/player-2-left.webp' },
   player_2_right: { type: 'image', path: './assets/characters/player-2-right.webp' },

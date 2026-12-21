@@ -9,6 +9,7 @@ const CHARACTER_SLOTS = [
   },
   {
     key: 'player_2',
+    previewKey: 'player_2_select',
     frame: { x0: 0.5197, y0: 0.268, x1: 0.9166, y1: 0.7295 },
     inner: { x0: 0.559, y0: 0.305, x1: 0.877, y1: 0.692 },
   },
@@ -179,7 +180,9 @@ export class CharacterSelectScene extends Phaser.Scene {
       const icx = ix0 + iw / 2;
       const icy = iy0 + ih / 2;
 
-      const sprite = this.add.sprite(icx, icy, slot.key, 0).setOrigin(0.5, 0.5);
+      const textureKey =
+        slot.previewKey && this.textures.exists(slot.previewKey) ? slot.previewKey : slot.key;
+      const sprite = this.add.sprite(icx, icy, textureKey, 0).setOrigin(0.5, 0.5);
       let baseScale = 1;
       if (sprite.width > 0 && sprite.height > 0) {
         baseScale = Math.min((iw * 0.94) / sprite.width, (ih * 0.94) / sprite.height);
