@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
-import { createVillageBackdrop } from './renderVillageBackdrop.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -34,14 +33,21 @@ export class TitleScene extends Phaser.Scene {
     const cy = height / 2;
     const isDesktop = width >= 820;
 
-    // Live village map backdrop matching the illustrated farm & animal-pens framing
-    const backdrop = createVillageBackdrop(this, 1280, 1260);
-    this.elements.push(backdrop);
+    // Blurred village backdrop filling 100% of the viewport
+    if (this.textures.exists('ui_menu_backdrop')) {
+      const bg = this.add.image(cx, cy, 'ui_menu_backdrop').setOrigin(0.5);
+      const coverScale = Math.max(width / bg.width, height / bg.height);
+      bg.setScale(coverScale);
+      this.elements.push(bg);
+    } else {
+      const bgRect = this.add.rectangle(cx, cy, width, height, 0x8ea66b);
+      this.elements.push(bgRect);
+    }
 
     if (this.textures.exists('ui_title_screen')) {
       const img = this.add.image(cx, cy, 'ui_title_screen').setOrigin(0.5);
-      const maxW = isDesktop ? Math.min(width * 0.4, 560) : width * 0.9;
-      const maxH = isDesktop ? height * 0.56 : height * 0.62;
+      const maxW = isDesktop ? Math.max(320, Math.min(width * 0.34, 480)) : width * 0.88;
+      const maxH = isDesktop ? height * 0.36 : height * 0.56;
       const fitScale = Math.min(maxW / img.width, maxH / img.height);
       img.setScale(fitScale);
 
@@ -50,8 +56,7 @@ export class TitleScene extends Phaser.Scene {
       const imgX = cx - imgW / 2;
       const imgY = cy - imgH / 2;
 
-      // Soft warm drop shadow behind the floating Start panel
-      const panelShadow = this.add.rectangle(cx + 4, cy + 10, imgW, imgH, 0x1e140a, 0.36);
+      const panelShadow = this.add.rectangle(cx + 4, cy + 10, imgW, imgH, 0x1e140a, 0.34);
       this.elements.push(panelShadow, img);
 
       // Interactive hit zone over the illustrated Start button
@@ -88,26 +93,6 @@ export class TitleScene extends Phaser.Scene {
       });
 
       this.elements.push(hoverGlow, startZone);
-    } else {
-      const btn = this.add
-        .rectangle(cx, cy + 40, 200, 56, 0xe8d4ae)
-        .setStrokeStyle(4, 0x5c3f24)
-        .setInteractive({ useHandCursor: true });
-      const label = this.add
-        .text(cx, cy + 40, 'Start', {
-          fontFamily: 'Georgia, Cambria, serif',
-          fontSize: '22px',
-          fontStyle: 'bold',
-          color: '#4a2f1a',
-        })
-        .setOrigin(0.5);
-      btn.on('pointerdown', () => {
-        const audioManager = this.registry.get('audioManager');
-        audioManager?.unlock();
-        audioManager?.playSfx('buildingClick');
-        this.scene.start('CharacterSelectScene');
-      });
-      this.elements.push(btn, label);
     }
 
     // Subtle classic portfolio link at bottom edge

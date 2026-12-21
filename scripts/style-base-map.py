@@ -334,7 +334,8 @@ def main():
     fringe_img = Image.fromarray((wavy_grass * 255).astype(np.uint8), "L")
     fdraw = ImageDraw.Draw(fringe_img)
 
-    # Place tight overlapping pointed grass-blade teeth every ~6 px along the entire contour
+    # Place tight overlapping pointed grass-blade teeth along the contour
+    # In 3/4 top-down RPG perspective, grass ALWAYS grows UPWARD (dy < 0) — never upside-down!
     cell = 6
     seen = set()
     indices = list(range(len(exs)))
@@ -352,27 +353,59 @@ def main():
             continue
         nx /= mag
         ny /= mag
-        tx, ty = -ny, nx  # tangent along edge
 
-        # Draw a small cluster of 1-2 overlapping pointed blades extending from grass into dirt
+        # Top edge of horizontal road (grass above dirt, normal pointing DOWN):
+        # keep it a soft wavy turf overhang lip — ZERO upside-down downward spikes!
+        if ny > 0.25:
+            # Small soft rounded bump along the turf lip (no sharp downward tooth)
+            if rng.random() < 0.75:
+                rad = rng.uniform(2.6, 5.0)
+                fdraw.ellipse((x - rad, y - rad * 0.8, x + rad, y + rad * 0.9), fill=255)
+            continue
+
+        # Bottom edge of horizontal road (ny < -0.25, grass below dirt):
+        # grass grows UPWARD naturally over the road edge.
+        if ny < -0.25:
+            base_dx = nx * 0.32
+            base_dy = -0.95
+            tx, ty = 1.0, 0.0
+            max_len = 13.0
+        else:
+            # Left & right edges of vertical roads: grass grows UPWARD and gently inward toward the road
+            base_dx = nx * 0.56
+            base_dy = -0.82
+            tx, ty = 0.0, 1.0
+            max_len = 11.5
+
+        bmag = math.hypot(base_dx, base_dy)
+        base_dx /= bmag
+        base_dy /= bmag
+
         blades_here = 2 if rng.random() < 0.65 else 1
         for _ in range(blades_here):
-            angle_jitter = rng.uniform(-0.55, 0.55)
+            angle_jitter = rng.uniform(-0.34, 0.34)
             ca, sa = math.cos(angle_jitter), math.sin(angle_jitter)
-            dx = nx * ca - ny * sa
-            dy = nx * sa + ny * ca
-            length = rng.uniform(5.5, 13.5)
-            half_w = rng.uniform(2.6, 5.2)
-            ox = tx * rng.uniform(-2.5, 2.5)
-            oy = ty * rng.uniform(-2.5, 2.5)
+            dx = base_dx * ca - base_dy * sa
+            dy = base_dx * sa + base_dy * ca
+            # Guarantee every blade points upward (dy < -0.2)
+            if dy > -0.2:
+                dy = -0.2
+                dmag = math.hypot(dx, dy)
+                dx /= dmag
+                dy /= dmag
 
-            bx, by = x + ox - nx * 2.5, y + oy - ny * 2.5
+            length = rng.uniform(5.8, max_len)
+            half_w = rng.uniform(2.6, 4.9)
+            ox = tx * rng.uniform(-2.2, 2.2)
+            oy = ty * rng.uniform(-2.2, 2.2)
+
+            bx, by = x + ox - nx * 2.0, y + oy + 1.5
             tip_x = bx + dx * length
             tip_y = by + dy * length
-            px_l = bx + tx * half_w
-            py_l = by + ty * half_w
-            px_r = bx - tx * half_w
-            py_r = by - ty * half_w
+            px_l = bx + (-dy) * half_w
+            py_l = by + dx * half_w
+            px_r = bx - (-dy) * half_w
+            py_r = by - dx * half_w
             fdraw.polygon([(px_l, py_l), (tip_x, tip_y), (px_r, py_r)], fill=255)
 
     # Slight smooth anti-aliasing on fused fringe mask

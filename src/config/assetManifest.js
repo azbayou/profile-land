@@ -59,6 +59,7 @@ export const ASSET_MANIFEST = {
   spirit_leaf: null,
 
   // Custom Title, Character Select & NPC Talk UI Assets
+  ui_menu_backdrop: { type: 'image', path: './assets/ui/menu-backdrop.webp' },
   ui_title_screen: { type: 'image', path: './assets/ui/title-screen.webp' },
   ui_character_select: { type: 'image', path: './assets/ui/character-select-screen.webp' },
   ui_talk_bubble: { type: 'image', path: './assets/ui/talk-bubble.webp' },

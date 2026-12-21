@@ -1,17 +1,16 @@
 import Phaser from 'phaser';
 import { sanitizePlayerName } from '../core/viewport.js';
-import { createVillageBackdrop } from './renderVillageBackdrop.js';
 
 const CHARACTER_SLOTS = [
   {
     key: 'player_1',
-    frame: { x0: 0.1055, y0: 0.268, x1: 0.5045, y1: 0.7315 },
-    inner: { x0: 0.145, y0: 0.305, x1: 0.465, y1: 0.692 },
+    frame: { x0: 0.1085, y0: 0.268, x1: 0.5054, y1: 0.7295 },
+    inner: { x0: 0.148, y0: 0.305, x1: 0.466, y1: 0.692 },
   },
   {
     key: 'player_2',
-    frame: { x0: 0.517, y0: 0.2685, x1: 0.9165, y1: 0.7315 },
-    inner: { x0: 0.556, y0: 0.305, x1: 0.876, y1: 0.692 },
+    frame: { x0: 0.5197, y0: 0.268, x1: 0.9166, y1: 0.7295 },
+    inner: { x0: 0.559, y0: 0.305, x1: 0.877, y1: 0.692 },
   },
 ];
 
@@ -107,20 +106,27 @@ export class CharacterSelectScene extends Phaser.Scene {
     const cy = height / 2;
     const isDesktop = width >= 820;
 
-    // Live village map backdrop matching the illustrated farm & animal-pens framing
-    const backdrop = createVillageBackdrop(this, 1280, 1260);
-    this.elements.push(backdrop);
+    // Blurred village backdrop filling 100% of the viewport
+    if (this.textures.exists('ui_menu_backdrop')) {
+      const bg = this.add.image(cx, cy, 'ui_menu_backdrop').setOrigin(0.5);
+      const coverScale = Math.max(width / bg.width, height / bg.height);
+      bg.setScale(coverScale);
+      this.elements.push(bg);
+    } else {
+      const bgRect = this.add.rectangle(cx, cy, width, height, 0x8ea66b);
+      this.elements.push(bgRect);
+    }
 
     const hasArt = this.textures.exists('ui_character_select');
-    let imgW = isDesktop ? Math.min(width * 0.42, 540) : width * 0.92;
-    let imgH = isDesktop ? Math.min(height * 0.62, 560) : height * 0.8;
+    let imgW = isDesktop ? Math.max(320, Math.min(width * 0.34, 480)) : width * 0.9;
+    let imgH = isDesktop ? height * 0.54 : height * 0.78;
     let imgX = cx - imgW / 2;
     let imgY = cy - imgH / 2;
 
     if (hasArt) {
       const img = this.add.image(cx, cy, 'ui_character_select').setOrigin(0.5);
-      const maxW = isDesktop ? Math.min(width * 0.42, 540) : width * 0.92;
-      const maxH = isDesktop ? Math.min(height * 0.62, 560) : height * 0.8;
+      const maxW = isDesktop ? Math.max(320, Math.min(width * 0.34, 480)) : width * 0.9;
+      const maxH = isDesktop ? height * 0.54 : height * 0.78;
       const fitScale = Math.min(maxW / img.width, maxH / img.height);
       img.setScale(fitScale);
 
@@ -129,8 +135,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       imgX = cx - imgW / 2;
       imgY = cy - imgH / 2;
 
-      // Soft warm drop shadow behind the floating Choose Your Explorer panel
-      const panelShadow = this.add.rectangle(cx + 4, cy + 10, imgW, imgH, 0x1e140a, 0.36);
+      const panelShadow = this.add.rectangle(cx + 4, cy + 10, imgW, imgH, 0x1e140a, 0.34);
       this.elements.push(panelShadow, img);
     }
 
@@ -201,14 +206,14 @@ export class CharacterSelectScene extends Phaser.Scene {
       this.nameInput.style.top = `${Math.round(ny)}px`;
       this.nameInput.style.width = `${Math.round(nw)}px`;
       this.nameInput.style.height = `${Math.round(nh)}px`;
-      this.nameInput.style.fontSize = `${Math.max(11, Math.min(18, Math.round(imgH * 0.032)))}px`;
+      this.nameInput.style.fontSize = `${Math.max(11, Math.min(18, Math.round(imgH * 0.033)))}px`;
     }
 
     // Interactive hit zone over the illustrated Enter Village button
-    const bx0 = imgX + imgW * 0.28;
-    const bx1 = imgX + imgW * 0.7195;
-    const by0 = imgY + imgH * 0.866;
-    const by1 = imgY + imgH * 0.9894;
+    const bx0 = imgX + imgW * 0.2789;
+    const bx1 = imgX + imgW * 0.7187;
+    const by0 = imgY + imgH * 0.8647;
+    const by1 = imgY + imgH * 0.9861;
     const bw = bx1 - bx0;
     const bh = by1 - by0;
     const bcx = (bx0 + bx1) / 2;
