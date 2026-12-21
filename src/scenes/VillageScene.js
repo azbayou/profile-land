@@ -363,18 +363,35 @@ export class VillageScene extends Phaser.Scene {
     this.playerSprite.setDepth(this.playerSprite.y);
     this.shadowSystem.attachShadow(this.playerSprite, 10);
 
-    // Compact floating nameplate above player character
-    this.playerNameOffsetY = (this.playerSprite.displayHeight || TARGET_PLAYER_HEIGHT) + 12;
-    this.playerNameLabel = this.add
-      .text(this.playerSprite.x, this.playerSprite.y - this.playerNameOffsetY, this.playerName, {
+    // Floating parchment-and-ink pill nameplate matching the Talk button style
+    this.playerNameOffsetY = (this.playerSprite.displayHeight || TARGET_PLAYER_HEIGHT) + 22;
+    const nameText = this.add
+      .text(0, 0, this.playerName, {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',
-        color: '#2b2d42',
-        backgroundColor: '#fff8e7',
-        padding: { x: 8, y: 2 },
+        color: '#3c2a1a',
       })
-      .setOrigin(0.5, 1)
+      .setOrigin(0.5);
+    const pillW = Math.max(54, nameText.width + 28);
+    const pillH = Math.max(26, nameText.height + 10);
+    const pillR = pillH / 2;
+
+    const pillGfx = this.add.graphics();
+    // Subtle drop shadow matching .hud-btn-talk
+    pillGfx.fillStyle(0x2f2014, 0.28);
+    pillGfx.fillRoundedRect(-pillW / 2, -pillH / 2 + 3, pillW, pillH, pillR);
+    // Warm parchment fill + dark-ink stroke
+    pillGfx.fillStyle(0xfbf1dc, 1);
+    pillGfx.lineStyle(3, 0x3c2a1a, 1);
+    pillGfx.fillRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, pillR);
+    pillGfx.strokeRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, pillR);
+    // Soft top inner highlight line
+    pillGfx.lineStyle(1, 0xffffff, 0.65);
+    pillGfx.strokeRoundedRect(-pillW / 2 + 3, -pillH / 2 + 3, pillW - 6, pillH - 6, Math.max(4, pillR - 3));
+
+    this.playerNameLabel = this.add
+      .container(this.playerSprite.x, this.playerSprite.y - this.playerNameOffsetY, [pillGfx, nameText])
       .setDepth(this.playerSprite.y + 25);
 
     this.player = new PlayerController({
