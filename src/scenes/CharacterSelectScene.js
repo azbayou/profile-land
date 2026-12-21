@@ -156,32 +156,15 @@ export class CharacterSelectScene extends Phaser.Scene {
         .setStrokeStyle(isSelected ? 5 : 3, isSelected ? 0x6aa87c : 0x2b2d42)
         .setInteractive({ useHandCursor: true });
 
-      const sprite = this.add.sprite(cardX, cardY + 26, opt.key, 0).setOrigin(0.5, 1);
-      const targetPreviewH = isNarrow ? 104 : 118;
-      if (sprite.height > 0) {
-        sprite.setScale(targetPreviewH / sprite.height);
+      const sprite = this.add.sprite(cardX, cardY, opt.key, 0).setOrigin(0.5, 0.5);
+      if (sprite.width > 0 && sprite.height > 0) {
+        const fitScale = Math.min((cardW - 24) / sprite.width, (cardH - 24) / sprite.height);
+        sprite.setScale(fitScale);
       }
       const walkKey = `${opt.key}_walk_front`;
       if (this.anims.exists(walkKey)) {
         sprite.play(walkKey);
       }
-
-      const nameText = this.add
-        .text(cardX, cardY + 48, opt.name, {
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '18px',
-          fontStyle: 'bold',
-          color: '#2b2d42',
-        })
-        .setOrigin(0.5);
-
-      const descText = this.add
-        .text(cardX, cardY + 72, opt.desc, {
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '12px',
-          color: '#4a4d62',
-        })
-        .setOrigin(0.5);
 
       card.on('pointerdown', () => {
         this.selectedKey = opt.key;
@@ -190,7 +173,7 @@ export class CharacterSelectScene extends Phaser.Scene {
         this._buildLayout();
       });
 
-      this.elements.push(card, sprite, nameText, descText);
+      this.elements.push(card, sprite);
     });
 
     // Position the HTML character name input neatly between the cards and Enter Village button
