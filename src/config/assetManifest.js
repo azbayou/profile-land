@@ -38,9 +38,12 @@ export const ASSET_MANIFEST = {
   prop_farm_strawberry: { type: 'image', path: './assets/props/farm-strawberry.webp' },
   prop_farm_rice: { type: 'image', path: './assets/props/farm-rice.webp' },
 
-  // Playable Characters (2x custom single-frame .webp sprites)
+  // Playable Characters (custom .webp sprites; player_2 supports 4-dir front/back/left/right)
   player_1: { type: 'image', path: './assets/characters/player-1.webp' },
   player_2: { type: 'image', path: './assets/characters/player-2.webp' },
+  player_2_back: { type: 'image', path: './assets/characters/player-2-back.webp' },
+  player_2_left: { type: 'image', path: './assets/characters/player-2-left.webp' },
+  player_2_right: { type: 'image', path: './assets/characters/player-2-right.webp' },
 
   // Base Roaming Villagers (3x 4-dir) — procedural until supplied; 3 variants generated in BootScene
   villager_base_1: null,

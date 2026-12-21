@@ -143,3 +143,46 @@ test('PlayerController flips, bounces, and resets cleanly for single-frame chara
   assert.equal(sprite.scaleX, 0.45);
   assert.equal(sprite.scaleY, 0.45);
 });
+
+test('PlayerController switches dedicated 4-dir textures without flipping and uses back for climb', () => {
+  const grid = Array.from({ length: 10 }, () => Array(10).fill(0));
+  const available = new Set(['player_2', 'player_2_back', 'player_2_left', 'player_2_right']);
+  const sprite = {
+    x: 200,
+    y: 200,
+    scaleX: 0.45,
+    scaleY: 0.45,
+    flipX: true,
+    texture: { key: 'player_2' },
+    scene: {
+      textures: {
+        exists: (k) => available.has(k),
+      },
+    },
+    setDepth() {},
+    setFlipX(v) {
+      this.flipX = v;
+    },
+    setTexture(key) {
+      this.texture = { key };
+    },
+  };
+  const player = new PlayerController({ sprite, spriteKey: 'player_2', walkableGrid: grid });
+
+  player.update(0.1, { x: -1, y: 0 }, false);
+  assert.equal(sprite.texture.key, 'player_2_left');
+  assert.equal(sprite.flipX, false);
+
+  player.update(0.1, { x: 1, y: 0 }, false);
+  assert.equal(sprite.texture.key, 'player_2_right');
+  assert.equal(sprite.flipX, false);
+
+  player.update(0.1, { x: 0, y: -1 }, false);
+  assert.equal(sprite.texture.key, 'player_2_back');
+
+  player.update(0.1, { x: 0, y: 1 }, false);
+  assert.equal(sprite.texture.key, 'player_2');
+
+  player.startClimbExit(200, 100);
+  assert.equal(sprite.texture.key, 'player_2_back');
+});

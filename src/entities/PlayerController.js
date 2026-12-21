@@ -34,6 +34,19 @@ export class PlayerController {
         sprite.anims.exists(`${spriteKey}_walk_front`),
     );
 
+    // Optional dedicated 4-directional static image textures (e.g. player_2_back/left/right)
+    const texMgr = sprite?.scene?.textures;
+    const hasTex = (key) => Boolean(texMgr && typeof texMgr.exists === 'function' && texMgr.exists(key));
+    this.dirTextures = {
+      front: hasTex(spriteKey) ? spriteKey : null,
+      back: hasTex(`${spriteKey}_back`) ? `${spriteKey}_back` : null,
+      left: hasTex(`${spriteKey}_left`) ? `${spriteKey}_left` : null,
+      right: hasTex(`${spriteKey}_right`) ? `${spriteKey}_right` : null,
+    };
+    this.dirTextures.climb = hasTex(`${spriteKey}_climb`)
+      ? `${spriteKey}_climb`
+      : this.dirTextures.back;
+
     this.climbing = false;
     this.climbStartY = 0;
     this.climbTargetY = 0;
@@ -103,7 +116,19 @@ export class PlayerController {
       return;
     }
 
-    // Single-frame .webp character sprite support: flip on left/right
+    // Dedicated directional static images (front/back/left/right/climb) — never mirror them
+    const dirKey = this.dirTextures?.[dir];
+    if (dirKey && typeof this.sprite.setTexture === 'function') {
+      if (this.sprite.texture?.key !== dirKey) {
+        this.sprite.setTexture(dirKey);
+      }
+      if (typeof this.sprite.setFlipX === 'function') {
+        this.sprite.setFlipX(false);
+      }
+      return;
+    }
+
+    // Single-frame .webp fallback: flip horizontally on left/right
     if (dir === 'left' && typeof this.sprite.setFlipX === 'function') {
       this.sprite.setFlipX(true);
     } else if (dir === 'right' && typeof this.sprite.setFlipX === 'function') {
