@@ -1,0 +1,568 @@
+import Phaser from 'phaser';
+import {
+  buildWalkableGrid,
+  tileToWorldCenter,
+  worldToTile,
+} from '../core/BlueprintLoader.js';
+import { findPath } from '../core/GridPathfinder.js';
+import { ShadowSystem } from '../core/ShadowSystem.js';
+import {
+  computeResponsiveZoom,
+  evaluateBuildingClick,
+  isPointerOverUI,
+} from '../core/viewport.js';
+import { PlayerController } from '../entities/PlayerController.js';
+import { VillagerController } from '../entities/VillagerController.js';
+import { GuardController } from '../entities/GuardController.js';
+import { AmbientCreatureController } from '../entities/AmbientCreatureController.js';
+import { NPC_DIALOGUES } from '../config/npcDialogues.js';
+import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
+
+export class VillageScene extends Phaser.Scene {
+  constructor() {
+    super('VillageScene');
+  }
+
+  init(data) {
+    this.selectedCharacterKey = data?.selectedCharacterKey || 'player_1';
+  }
+
+  create() {
+    this.blueprint = this.registry.get('blueprint');
+    this.audioManager = this.registry.get('audioManager');
+    this.uiHooks = this.registry.get('uiHooks') || {};
+    this.tileSize = this.blueprint.meta.tileSize;
+    this.worldW = this.blueprint.meta.worldWidth;
+    this.worldH = this.blueprint.meta.worldHeight;
+    this.walkableGrid = buildWalkableGrid(this.blueprint);
+
+    this.shadowSystem = new ShadowSystem(this);
+    this.villagers = [];
+    this.guards = [];
+    this.creatures = [];
+    this.npcRecords = [];
+    this.buildingRecords = [];
+    this.speechBubbles = new Map();
+
+    this.joystickVector = { x: 0, y: 0 };
+    this.activeNpc = null;
+    this.nearbyNpc = null;
+    this.nearbyBuilding = null;
+    this.isOnExitTrigger = false;
+    this.isExiting = false;
+
+    this._renderGround();
+    this._renderProps();
+    this._renderBuildings();
+    this._renderExitTree();
+    this._renderAmbientCreatures();
+    this._renderNpcs();
+    this._renderPlayer();
+    this._setupCamera();
+    this._setupInput();
+
+    this.events.on('hud:cancelAutoWalk', this._handleCancelAutoWalk, this);
+    this.events.on('hud:talk', this._handleTalkAction, this);
+    this.events.on('hud:enterBuilding', this._handleEnterBuildingAction, this);
+    this.events.on('hud:exitTree', this._handleExitTreeAction, this);
+    this.events.on('hud:joystick', (vec) => {
+      this.joystickVector = vec || { x: 0, y: 0 };
+    });
+
+    this.onResize = (gameSize) => {
+      this.cameras.main.setZoom(computeResponsiveZoom(gameSize.width, gameSize.height));
+    };
+    this.scale.on('resize', this.onResize);
+
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.onResize);
+      this.events.off('hud:cancelAutoWalk', this._handleCancelAutoWalk, this);
+      this.events.off('hud:talk', this._handleTalkAction, this);
+      this.events.off('hud:enterBuilding', this._handleEnterBuildingAction, this);
+      this.events.off('hud:exitTree', this._handleExitTreeAction, this);
+      this.shadowSystem?.destroy();
+    });
+
+    // Notify VineCurtainScene that the village is ready to reveal
+    this.time.delayedCall(80, () => {
+      this.game.events.emit('village:ready');
+    });
+  }
+
+  _placeRectSprite(key, rect, originY = 1) {
+    const cx = rect.x + rect.w / 2;
+    const by = originY === 1 ? rect.y + rect.h : rect.y + rect.h / 2;
+    const sprite = this.add.image(cx, by, key).setOrigin(0.5, originY);
+    sprite.setDisplaySize(rect.w, rect.h);
+    return sprite;
+  }
+
+  _renderGround() {
+    if (this.textures.exists('map_base')) {
+      this.add.image(0, 0, 'map_base').setOrigin(0, 0).setDisplaySize(this.worldW, this.worldH).setDepth(0);
+      return;
+    }
+
+    // Fallback procedural tile grid if map_base fails to load
+    const ground = this.blueprint.layers.ground;
+    for (let y = 0; y < ground.length; y += 1) {
+      for (let x = 0; x < ground[y].length; x += 1) {
+        const id = ground[y][x];
+        const color = id === 1 ? 0xdfcaa8 : id === 2 ? 0x8be0db : 0x88b366;
+        this.add
+          .rectangle(x * this.tileSize, y * this.tileSize, this.tileSize, this.tileSize, color)
+          .setOrigin(0, 0)
+          .setDepth(0);
+      }
+    }
+  }
+
+  _renderProps() {
+    for (const prop of this.blueprint.props || []) {
+      if (!this.textures.exists(prop.spriteKey)) continue;
+      const rect = prop.renderRect || {
+        x: prop.tileX * this.tileSize,
+        y: prop.tileY * this.tileSize,
+        w: (prop.footprint?.w || 1) * this.tileSize,
+        h: (prop.footprint?.h || 1) * this.tileSize,
+      };
+
+      if (prop.flat) {
+        const flatImg = this._placeRectSprite(prop.spriteKey, rect, 0.5);
+        flatImg.setDepth(5);
+      } else {
+        const tallImg = this._placeRectSprite(prop.spriteKey, rect, 1);
+        tallImg.setDepth(tallImg.y);
+        this.shadowSystem.attachShadow(tallImg, 10);
+      }
+    }
+  }
+
+  _renderBuildings() {
+    for (const b of this.blueprint.buildings || []) {
+      const rect = b.renderRect || {
+        x: b.tileX * this.tileSize,
+        y: b.tileY * this.tileSize,
+        w: (b.footprint?.w || 3) * this.tileSize,
+        h: (b.footprint?.h || 3) * this.tileSize,
+      };
+
+      const sprite = this._placeRectSprite(b.spriteKey, rect, 1);
+      sprite.setDepth(sprite.y);
+      sprite.setInteractive({ useHandCursor: true });
+      this.shadowSystem.attachShadow(sprite, 10);
+
+      // Subtle floating Garden Story signpost badge above each main building
+      const badge = this.add
+        .text(sprite.x, rect.y + 18, b.label, {
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: '15px',
+          fontStyle: 'bold',
+          color: '#2b2d42',
+          backgroundColor: '#fff8e7',
+          padding: { x: 10, y: 4 },
+        })
+        .setOrigin(0.5)
+        .setDepth(sprite.y + 10);
+      badge.setStroke('#2b2d42', 1);
+
+      // Gentle highlight badge box border via graphics behind label
+      const boxGfx = this.add.graphics().setDepth(sprite.y + 9);
+      const bw = badge.width + 8;
+      const bh = badge.height + 6;
+      boxGfx.lineStyle(3, 0x2b2d42, 1);
+      boxGfx.fillStyle(0xfff8e7, 0.96);
+      boxGfx.fillRoundedRect(badge.x - bw / 2, badge.y - bh / 2, bw, bh, 10);
+      boxGfx.strokeRoundedRect(badge.x - bw / 2, badge.y - bh / 2, bw, bh, 10);
+      badge.setBackgroundColor(null);
+
+      // Subtle pulsing marker on entrance tile
+      const entPos = tileToWorldCenter(b.entranceTile.tileX, b.entranceTile.tileY, this.tileSize);
+      const marker = this.add
+        .ellipse(entPos.x, entPos.y, 44, 24, 0x88d498, 0.42)
+        .setStrokeStyle(2.5, 0x2b2d42, 0.7)
+        .setDepth(6);
+      this.tweens.add({
+        targets: marker,
+        scaleX: 1.15,
+        scaleY: 1.15,
+        alpha: 0.25,
+        duration: 1200,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
+      sprite.on('pointerdown', (pointer) => {
+        if (isPointerOverUI(pointer?.event?.target)) return;
+        this._handleBuildingClick(b);
+      });
+
+      this.buildingRecords.push({ data: b, sprite, badge });
+    }
+  }
+
+  _renderExitTree() {
+    const tree = this.blueprint.exitTree;
+    if (!tree) return;
+    const rect = tree.renderRect || {
+      x: tree.tileX * this.tileSize,
+      y: tree.tileY * this.tileSize,
+      w: (tree.footprint?.w || 4) * this.tileSize,
+      h: (tree.footprint?.h || 7) * this.tileSize,
+    };
+
+    this.exitTreeSprite = this._placeRectSprite(tree.spriteKey, rect, 1);
+    this.exitTreeSprite.setDepth(this.exitTreeSprite.y);
+    this.shadowSystem.attachShadow(this.exitTreeSprite, 10);
+
+    // Subtle exit plaque near trunk base
+    const labelY = rect.y + rect.h - 46;
+    this.exitBadge = this.add
+      .text(this.exitTreeSprite.x, labelY, 'Exit ↑ bay.is-a.dev', {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#2b2d42',
+        backgroundColor: '#a8e6cf',
+        padding: { x: 10, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setDepth(this.exitTreeSprite.y + 12);
+
+    // Highlight trigger tiles
+    for (const t of tree.triggerTiles) {
+      const pos = tileToWorldCenter(t.tileX, t.tileY, this.tileSize);
+      this.add
+        .ellipse(pos.x, pos.y, 46, 24, 0x8be0db, 0.4)
+        .setStrokeStyle(2, 0x2b2d42, 0.65)
+        .setDepth(6);
+    }
+  }
+
+  _renderAmbientCreatures() {
+    for (let i = 0; i < (this.blueprint.ambientCreatures || []).length; i += 1) {
+      const c = this.blueprint.ambientCreatures[i];
+      const pos = tileToWorldCenter(c.tileX, c.tileY, this.tileSize);
+      const sprite = this.add.sprite(pos.x, pos.y + 20, c.spriteKey, 0).setOrigin(0.5, 1);
+      sprite.setScale(c.type === 'monster' ? 1.05 : 0.92);
+      sprite.setDepth(sprite.y);
+      this.shadowSystem.attachShadow(sprite, 10);
+      this.creatures.push(
+        new AmbientCreatureController({
+          config: c,
+          sprite,
+          shadowSystem: this.shadowSystem,
+          phaseOffset: i * 0.9,
+        }),
+      );
+    }
+  }
+
+  _renderNpcs() {
+    for (let i = 0; i < (this.blueprint.npcs || []).length; i += 1) {
+      const npc = this.blueprint.npcs[i];
+      const pos = tileToWorldCenter(npc.spawnTile.tileX, npc.spawnTile.tileY, this.tileSize);
+      const sprite = this.add.sprite(pos.x, pos.y + 26, npc.spriteKey, 0).setOrigin(0.5, 1);
+      sprite.setDepth(sprite.y);
+      sprite.setInteractive({ useHandCursor: true });
+      this.shadowSystem.attachShadow(sprite, 10);
+
+      // Speech bubble icon shown when player enters proximity
+      const bubble = this.add
+        .text(sprite.x, sprite.y - 118, '💬', {
+          fontSize: '24px',
+          backgroundColor: '#fff8e7',
+          padding: { x: 6, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setDepth(sprite.y + 20)
+        .setVisible(false);
+      this.speechBubbles.set(npc.id, bubble);
+
+      let controller;
+      if (npc.role === 'villager') {
+        controller = new VillagerController({
+          config: npc,
+          sprite,
+          tileSize: this.tileSize,
+          shadowSystem: this.shadowSystem,
+        });
+        this.villagers.push(controller);
+      } else {
+        controller = new GuardController({
+          config: npc,
+          sprite,
+          shadowSystem: this.shadowSystem,
+          phaseOffset: i * 0.7,
+        });
+        this.guards.push(controller);
+      }
+
+      sprite.on('pointerdown', (pointer) => {
+        if (isPointerOverUI(pointer?.event?.target)) return;
+        const dist = Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, sprite.x, sprite.y);
+        if (dist <= 240) {
+          this._openNpcDialogue(record);
+        } else {
+          this.uiHooks.showToast?.(`Walk closer to chat with ${npc.name}.`);
+        }
+      });
+
+      const record = { config: npc, sprite, controller, bubble };
+      this.npcRecords.push(record);
+    }
+  }
+
+  _renderPlayer() {
+    const spawn = tileToWorldCenter(
+      this.blueprint.playerSpawn.tileX,
+      this.blueprint.playerSpawn.tileY,
+      this.tileSize,
+    );
+    this.playerSprite = this.add.sprite(spawn.x, spawn.y + 24, this.selectedCharacterKey, 0).setOrigin(0.5, 1);
+    this.playerSprite.setDepth(this.playerSprite.y);
+    this.shadowSystem.attachShadow(this.playerSprite, 10);
+
+    this.player = new PlayerController({
+      sprite: this.playerSprite,
+      spriteKey: this.selectedCharacterKey,
+      walkableGrid: this.walkableGrid,
+      tileSize: this.tileSize,
+      speed: 270,
+      audioManager: this.audioManager,
+      shadowSystem: this.shadowSystem,
+      onAutoWalkCancel: () => {
+        this.game.events.emit('hud:autoWalkState', false);
+      },
+    });
+  }
+
+  _setupCamera() {
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, this.worldW, this.worldH);
+    cam.setZoom(computeResponsiveZoom(this.scale.width, this.scale.height));
+    cam.startFollow(this.playerSprite, true, 0.12, 0.12);
+  }
+
+  _setupInput() {
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys({
+      w: Phaser.Input.Keyboard.KeyCodes.W,
+      a: Phaser.Input.Keyboard.KeyCodes.A,
+      s: Phaser.Input.Keyboard.KeyCodes.S,
+      d: Phaser.Input.Keyboard.KeyCodes.D,
+      e: Phaser.Input.Keyboard.KeyCodes.E,
+      space: Phaser.Input.Keyboard.KeyCodes.SPACE,
+      esc: Phaser.Input.Keyboard.KeyCodes.ESC,
+    });
+
+    this.keys.e.on('down', () => this._handleInteractKey());
+    this.keys.space.on('down', () => {
+      if (this.uiHooks.isDialogueOpen?.()) return;
+      this._handleInteractKey();
+    });
+    this.keys.esc.on('down', () => {
+      this.uiHooks.closeAllModals?.();
+    });
+  }
+
+  _isUiPaused() {
+    return Boolean(
+      this.isExiting ||
+        this.uiHooks.isPortfolioOpen?.() ||
+        this.uiHooks.isDialogueOpen?.() ||
+        this.uiHooks.isExitConfirmOpen?.(),
+    );
+  }
+
+  _handleInteractKey() {
+    if (this._isUiPaused()) return;
+    if (this.isOnExitTrigger) {
+      this._handleExitTreeAction();
+    } else if (this.nearbyBuilding) {
+      this._handleEnterBuildingAction();
+    } else if (this.nearbyNpc) {
+      this._openNpcDialogue(this.nearbyNpc);
+    }
+  }
+
+  _handleBuildingClick(building) {
+    if (this._isUiPaused()) return;
+    const playerTile = worldToTile(this.playerSprite.x, this.playerSprite.y - 12, this.tileSize);
+    const check = evaluateBuildingClick(playerTile, building, 20);
+    if (!check.allowed) {
+      this.audioManager?.playSfx('typewriter');
+      this.uiHooks.showToast?.(check.message);
+      return;
+    }
+
+    this.audioManager?.playSfx('buildingClick');
+
+    // Already standing at the entrance tile
+    if (
+      playerTile.tileX === building.entranceTile.tileX &&
+      playerTile.tileY === building.entranceTile.tileY
+    ) {
+      this._openPortfolioBuilding(building.id);
+      return;
+    }
+
+    const path = findPath(this.walkableGrid, playerTile, building.entranceTile);
+    if (path.length === 0) {
+      this.uiHooks.showToast?.(`Cannot find a clear path to ${building.label}.`);
+      return;
+    }
+
+    this.game.events.emit('hud:autoWalkState', true);
+    this.player.setAutoWalkPath(path, () => {
+      this.game.events.emit('hud:autoWalkState', false);
+      this._openPortfolioBuilding(building.id);
+    });
+  }
+
+  _openPortfolioBuilding(sectionId) {
+    const data = this.registry.get('portfolioData');
+    this.uiHooks.openPortfolioModal?.(sectionId, data);
+  }
+
+  _handleCancelAutoWalk() {
+    this.player?.cancelAutoWalk(true);
+    this.game.events.emit('hud:autoWalkState', false);
+  }
+
+  _handleEnterBuildingAction() {
+    if (!this.nearbyBuilding || this._isUiPaused()) return;
+    this.audioManager?.playSfx('buildingClick');
+    this._openPortfolioBuilding(this.nearbyBuilding.id);
+  }
+
+  _handleTalkAction() {
+    if (!this.nearbyNpc || this._isUiPaused()) return;
+    this._openNpcDialogue(this.nearbyNpc);
+  }
+
+  _openNpcDialogue(record) {
+    if (!record || this._isUiPaused()) return;
+    this.activeNpc = record;
+    record.controller.setTalking(true);
+    record.controller.faceToward(this.playerSprite.x, this.playerSprite.y);
+    this.player.cancelAutoWalk(true);
+
+    const script = NPC_DIALOGUES[record.config.dialogueId] || {
+      speakerName: record.config.name,
+      role: record.config.role === 'guard' ? 'Dungeon Guard' : 'Villager',
+      lines: ['Welcome to the village!'],
+    };
+
+    this.uiHooks.openDialogue?.({
+      ...script,
+      onClose: () => {
+        if (this.activeNpc) {
+          this.activeNpc.controller.setTalking(false);
+          this.activeNpc = null;
+        }
+      },
+    });
+  }
+
+  _handleExitTreeAction() {
+    if (this.isExiting || !this.blueprint.exitTree) return;
+    this.isExiting = true;
+    this.game.events.emit('hud:contextUpdate', {
+      showTalk: false,
+      showEnter: false,
+      showExit: false,
+      autoWalking: false,
+    });
+    this.audioManager?.playSfx('buildingClick');
+
+    const tree = this.blueprint.exitTree;
+    const rect = tree.renderRect;
+    const targetX = rect ? rect.x + rect.w / 2 : this.exitTreeSprite.x;
+    const targetY = this.playerSprite.y - (tree.climbDistancePx || 520);
+
+    this.player.startClimbExit(targetX, targetY, () => {
+      this.cameras.main.fadeOut(700, 43, 45, 66);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        window.location.href = SOCIAL_LINKS.portfolio;
+      });
+    });
+  }
+
+  _readInputVector() {
+    let x = this.joystickVector.x || 0;
+    let y = this.joystickVector.y || 0;
+
+    if (this.cursors.left.isDown || this.keys.a.isDown) x -= 1;
+    if (this.cursors.right.isDown || this.keys.d.isDown) x += 1;
+    if (this.cursors.up.isDown || this.keys.w.isDown) y -= 1;
+    if (this.cursors.down.isDown || this.keys.s.isDown) y += 1;
+
+    return { x, y };
+  }
+
+  update(_time, delta) {
+    const dt = Math.min(0.05, delta / 1000);
+    const paused = this._isUiPaused();
+    const input = paused ? { x: 0, y: 0 } : this._readInputVector();
+
+    this.player?.update(dt, input, paused && !this.isExiting);
+
+    for (const v of this.villagers) {
+      v.stepState(dt);
+    }
+    for (const g of this.guards) {
+      g.update(dt);
+    }
+    for (const c of this.creatures) {
+      c.update(dt);
+    }
+
+    if (this.isExiting) return;
+
+    // Proximity checks for NPCs (1.8 tiles = 216 px)
+    let closestNpc = null;
+    let closestDist = 216;
+    for (const rec of this.npcRecords) {
+      const dist = Phaser.Math.Distance.Between(
+        this.playerSprite.x,
+        this.playerSprite.y,
+        rec.sprite.x,
+        rec.sprite.y,
+      );
+      const isNear = dist <= 216;
+      rec.bubble.setPosition(rec.sprite.x, rec.sprite.y - 118 + Math.sin(_time * 0.006) * 4);
+      rec.bubble.setDepth(rec.sprite.y + 30);
+      rec.bubble.setVisible(isNear && !paused);
+      if (dist <= closestDist) {
+        closestDist = dist;
+        closestNpc = rec;
+      }
+    }
+    this.nearbyNpc = closestNpc;
+
+    // Manual walk-up check for building entranceTile
+    const pTile = worldToTile(this.playerSprite.x, this.playerSprite.y - 12, this.tileSize);
+    this.nearbyBuilding =
+      this.blueprint.buildings.find(
+        (b) => b.entranceTile.tileX === pTile.tileX && b.entranceTile.tileY === pTile.tileY,
+      ) || null;
+
+    // Exit tree trigger zone check
+    this.isOnExitTrigger = Boolean(
+      this.blueprint.exitTree?.triggerTiles?.some(
+        (t) => t.tileX === pTile.tileX && t.tileY === pTile.tileY,
+      ),
+    );
+
+    this.game.events.emit('hud:contextUpdate', {
+      showTalk: Boolean(this.nearbyNpc) && !paused,
+      talkLabel: this.nearbyNpc ? `Talk: ${this.nearbyNpc.config.name}` : 'Talk',
+      showEnter: Boolean(this.nearbyBuilding) && !this.player.isAutoWalking() && !paused,
+      enterLabel: this.nearbyBuilding ? `Enter ${this.nearbyBuilding.label}` : 'Enter',
+      showExit: this.isOnExitTrigger && !paused,
+      autoWalking: this.player.isAutoWalking(),
+    });
+  }
+}

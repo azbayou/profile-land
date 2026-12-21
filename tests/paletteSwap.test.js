@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { shiftOutfitPixels } from '../src/assets/PaletteSwapGenerator.js';
+import { ASSET_MANIFEST } from '../src/config/assetManifest.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('shiftOutfitPixels preserves transparent pixels and dark-ink outlines while recoloring outfits', () => {
+  // 3 pixels: transparent, dark ink (#2b2d42), saturated outfit green (#6aa87c)
+  const input = new Uint8ClampedArray([
+    100, 200, 100, 0,
+    43, 45, 66, 255,
+    106, 168, 124, 255,
+  ]);
+  const out = shiftOutfitPixels(input, { outfitHueShift: 120 });
+
+  // Transparent untouched
+  assert.equal(out[3], 0);
+  assert.equal(out[0], 100);
+  // Dark ink (#2b2d42) preserved
+  assert.deepEqual([out[4], out[5], out[6], out[7]], [43, 45, 66, 255]);
+  // Saturated green outfit shifted significantly
+  assert.notDeepEqual([out[8], out[9], out[10]], [106, 168, 124]);
+
+  // Exact palette swap test
+  const swapped = shiftOutfitPixels(input, { paletteSwap: { '#6aa87c': '#e07a8a' } });
+  assert.deepEqual([swapped[8], swapped[9], swapped[10]], [224, 122, 138]);
+});
+
+test('ASSET_MANIFEST covers all required keys and every configured .webp path exists on disk', () => {
+  const required = [
+    'tileset_village',
+    'player_1',
+    'player_2',
+    'villager_base_1',
+    'villager_base_2',
+    'villager_base_3',
+    'guard_1',
+    'guard_2',
+    'guard_3',
+    'building_education',
+    'building_experience',
+    'building_projects',
+    'building_contact',
+    'exit_giant_tree',
+    'monster_slime',
+    'monster_shroom',
+    'spirit_wisp',
+    'spirit_leaf',
+  ];
+  for (const key of required) {
+    assert.ok(key in ASSET_MANIFEST, `Missing ASSET_MANIFEST key: ${key}`);
+  }
+
+  for (const [key, entry] of Object.entries(ASSET_MANIFEST)) {
+    if (!entry) continue;
+    assert.match(entry.path, /\.webp$/i, `Expected .webp for ${key}, got ${entry.path}`);
+    const absPath = path.join(ROOT, 'public', entry.path.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(absPath), `Asset file missing on disk for ${key}: ${absPath}`);
+  }
+});

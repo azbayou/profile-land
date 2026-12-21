@@ -1,0 +1,188 @@
+export const REQUIRED_BUILDING_IDS = ['contact', 'experience', 'education', 'projects'];
+
+export function tileToWorldCenter(tileX, tileY, tileSize = 120) {
+  return {
+    x: tileX * tileSize + tileSize / 2,
+    y: tileY * tileSize + tileSize / 2,
+  };
+}
+
+export function worldToTile(x, y, tileSize = 120) {
+  return {
+    tileX: Math.floor(x / tileSize),
+    tileY: Math.floor(y / tileSize),
+  };
+}
+
+export function tileDistance(a, b) {
+  const dx = a.tileX - b.tileX;
+  const dy = a.tileY - b.tileY;
+  return Math.hypot(dx, dy);
+}
+
+function isInBounds(x, y, width, height) {
+  return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < width && y < height;
+}
+
+export function validateBlueprint(blueprint) {
+  const errors = [];
+  if (!blueprint || typeof blueprint !== 'object') {
+    return { valid: false, errors: ['Blueprint must be an object.'] };
+  }
+
+  const meta = blueprint.meta;
+  if (!meta) {
+    errors.push('Missing meta object.');
+    return { valid: false, errors };
+  }
+
+  const { widthTiles, heightTiles, tileSize, worldWidth, worldHeight } = meta;
+  if (widthTiles !== 29 || heightTiles !== 29) {
+    errors.push(`Expected 29x29 tiles, received ${widthTiles}x${heightTiles}.`);
+  }
+  if (tileSize !== 120) {
+    errors.push(`Expected tileSize 120, received ${tileSize}.`);
+  }
+  if (worldWidth !== widthTiles * tileSize || worldHeight !== heightTiles * tileSize) {
+    errors.push(`World dimensions mismatch: ${worldWidth}x${worldHeight}.`);
+  }
+
+  if (!blueprint.layers || typeof blueprint.layers !== 'object') {
+    errors.push('Missing layers object.');
+  } else {
+    for (const layerName of ['ground', 'decor']) {
+      const layer = blueprint.layers[layerName];
+      if (!Array.isArray(layer) || layer.length !== heightTiles) {
+        errors.push(`Layer "${layerName}" must have ${heightTiles} rows.`);
+      } else if (layer.some((row) => !Array.isArray(row) || row.length !== widthTiles)) {
+        errors.push(`Layer "${layerName}" rows must each have ${widthTiles} columns.`);
+      }
+    }
+  }
+
+  if (!Array.isArray(blueprint.collisionGrid) || blueprint.collisionGrid.length !== heightTiles) {
+    errors.push(`collisionGrid must have ${heightTiles} rows.`);
+  } else if (blueprint.collisionGrid.some((row) => !Array.isArray(row) || row.length !== widthTiles)) {
+    errors.push(`collisionGrid rows must each have ${widthTiles} columns.`);
+  }
+
+  if (!blueprint.playerSpawn || !isInBounds(blueprint.playerSpawn.tileX, blueprint.playerSpawn.tileY, widthTiles, heightTiles)) {
+    errors.push('Invalid or out-of-bounds playerSpawn.');
+  }
+
+  if (!Array.isArray(blueprint.buildings)) {
+    errors.push('buildings must be an array.');
+  } else {
+    const ids = new Set(blueprint.buildings.map((b) => b.id));
+    for (const reqId of REQUIRED_BUILDING_IDS) {
+      if (!ids.has(reqId)) {
+        errors.push(`Missing required building "${reqId}".`);
+      }
+    }
+    for (const b of blueprint.buildings) {
+      if (!b.entranceTile || !isInBounds(b.entranceTile.tileX, b.entranceTile.tileY, widthTiles, heightTiles)) {
+        errors.push(`Building "${b.id}" has invalid entranceTile.`);
+      }
+      if (!b.footprint || b.footprint.w <= 0 || b.footprint.h <= 0) {
+        errors.push(`Building "${b.id}" has invalid footprint.`);
+      }
+    }
+  }
+
+  if (!blueprint.exitTree) {
+    errors.push('Missing exitTree configuration.');
+  } else if (!Array.isArray(blueprint.exitTree.triggerTiles) || blueprint.exitTree.triggerTiles.length === 0) {
+    errors.push('exitTree must define at least one triggerTile.');
+  } else {
+    for (const t of blueprint.exitTree.triggerTiles) {
+      if (!isInBounds(t.tileX, t.tileY, widthTiles, heightTiles)) {
+        errors.push(`exitTree triggerTile out of bounds: (${t.tileX}, ${t.tileY}).`);
+      }
+    }
+  }
+
+  if (!Array.isArray(blueprint.npcs)) {
+    errors.push('npcs must be an array.');
+  } else {
+    const villagers = blueprint.npcs.filter((n) => n.role === 'villager');
+    const guards = blueprint.npcs.filter((n) => n.role === 'guard');
+    if (villagers.length !== 6) {
+      errors.push(`Expected 6 villagers, found ${villagers.length}.`);
+    }
+    if (guards.length !== 6) {
+      errors.push(`Expected 6 guards, found ${guards.length}.`);
+    }
+  }
+
+  if (!Array.isArray(blueprint.ambientCreatures)) {
+    errors.push('ambientCreatures must be an array.');
+  } else {
+    for (const creature of blueprint.ambientCreatures) {
+      if (!isInBounds(creature.tileX, creature.tileY, widthTiles, heightTiles)) {
+        errors.push(`ambientCreature "${creature.id}" is out of bounds.`);
+      }
+      if (creature.type === 'monster' && creature.tileY < 22) {
+        errors.push(`Monster "${creature.id}" must be placed in bottom forest (tileY >= 22).`);
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+function stampRect(grid, startX, startY, width, height, value = 1) {
+  const maxY = grid.length;
+  const maxX = grid[0]?.length ?? 0;
+  for (let y = startY; y < startY + height; y += 1) {
+    for (let x = startX; x < startX + width; x += 1) {
+      if (isInBounds(x, y, maxX, maxY)) {
+        grid[y][x] = value;
+      }
+    }
+  }
+}
+
+export function buildWalkableGrid(blueprint) {
+  const grid = blueprint.collisionGrid.map((row) => row.slice());
+  const maxY = grid.length;
+  const maxX = grid[0]?.length ?? 0;
+
+  if (blueprint.autoStampFootprints !== false) {
+    for (const building of blueprint.buildings ?? []) {
+      const fp = building.footprint ?? { w: 1, h: 1 };
+      stampRect(grid, building.tileX, building.tileY, fp.w, fp.h, 1);
+    }
+
+    if (blueprint.exitTree) {
+      const fp = blueprint.exitTree.footprint ?? { w: 1, h: 1 };
+      stampRect(grid, blueprint.exitTree.tileX, blueprint.exitTree.tileY, fp.w, fp.h, 1);
+    }
+
+    for (const prop of blueprint.props ?? []) {
+      if (prop.solid) {
+        const fp = prop.footprint ?? { w: 1, h: 1 };
+        stampRect(grid, prop.tileX, prop.tileY, fp.w, fp.h, 1);
+      }
+    }
+  }
+
+  // Always heal player spawn, building entrance tiles, and Giant Tree trigger tiles.
+  if (blueprint.playerSpawn && isInBounds(blueprint.playerSpawn.tileX, blueprint.playerSpawn.tileY, maxX, maxY)) {
+    grid[blueprint.playerSpawn.tileY][blueprint.playerSpawn.tileX] = 0;
+  }
+
+  for (const building of blueprint.buildings ?? []) {
+    const ent = building.entranceTile;
+    if (ent && isInBounds(ent.tileX, ent.tileY, maxX, maxY)) {
+      grid[ent.tileY][ent.tileX] = 0;
+    }
+  }
+
+  for (const trig of blueprint.exitTree?.triggerTiles ?? []) {
+    if (isInBounds(trig.tileX, trig.tileY, maxX, maxY)) {
+      grid[trig.tileY][trig.tileX] = 0;
+    }
+  }
+
+  return grid;
+}
