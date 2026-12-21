@@ -56,8 +56,7 @@ export class TitleScene extends Phaser.Scene {
       const imgX = cx - imgW / 2;
       const imgY = cy - imgH / 2;
 
-      const panelShadow = this.add.rectangle(cx + 4, cy + 10, imgW, imgH, 0x1e140a, 0.34);
-      this.elements.push(panelShadow, img);
+      this.elements.push(img);
 
       // Interactive hit zone over the illustrated Start button
       const bx0 = imgX + imgW * 0.316;

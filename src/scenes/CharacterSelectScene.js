@@ -135,11 +135,30 @@ export class CharacterSelectScene extends Phaser.Scene {
       imgX = cx - imgW / 2;
       imgY = cy - imgH / 2;
 
-      const panelShadow = this.add.rectangle(cx + 4, cy + 10, imgW, imgH, 0x1e140a, 0.34);
-      this.elements.push(panelShadow, img);
+      this.elements.push(img);
     }
 
-    // Character previews filling the two illustrated wooden frames (no text labels)
+    // Character previews filling the two illustrated wooden frames (no text labels, no green border)
+    const slotViews = [];
+    const pulseOnce = (view) => {
+      this.tweens.killTweensOf(view.sprite);
+      view.sprite.setScale(view.baseScale);
+      this.tweens.add({
+        targets: view.sprite,
+        scale: view.baseScale * 1.08,
+        duration: 150,
+        yoyo: true,
+        repeat: 0,
+        ease: 'Sine.easeOut',
+      });
+    };
+
+    const syncSelectionAlpha = () => {
+      for (const v of slotViews) {
+        v.sprite.setAlpha(this.selectedKey === v.key ? 1 : 0.72);
+      }
+    };
+
     CHARACTER_SLOTS.forEach((slot) => {
       const fx0 = imgX + imgW * slot.frame.x0;
       const fy0 = imgY + imgH * slot.frame.y0;
@@ -155,46 +174,42 @@ export class CharacterSelectScene extends Phaser.Scene {
       const icx = ix0 + iw / 2;
       const icy = iy0 + ih / 2;
 
-      const isSelected = this.selectedKey === slot.key;
-
-      const highlight = this.add.rectangle(
-        icx,
-        icy,
-        iw * 1.02,
-        ih * 1.02,
-        isSelected ? 0xe7f2cc : 0x000000,
-        isSelected ? 0.36 : 0,
-      );
-      if (isSelected) {
-        highlight.setStrokeStyle(Math.max(2.5, Math.round(imgW * 0.006)), 0x6f964e, 0.92);
-      }
-
       const sprite = this.add.sprite(icx, icy, slot.key, 0).setOrigin(0.5, 0.5);
+      let baseScale = 1;
       if (sprite.width > 0 && sprite.height > 0) {
-        const fitScale = Math.min((iw * 0.94) / sprite.width, (ih * 0.94) / sprite.height);
-        sprite.setScale(fitScale);
+        baseScale = Math.min((iw * 0.94) / sprite.width, (ih * 0.94) / sprite.height);
+        sprite.setScale(baseScale);
       }
-      sprite.setAlpha(isSelected ? 1 : 0.76);
 
       const walkKey = `${slot.key}_walk_front`;
       if (this.anims.exists(walkKey)) {
         sprite.play(walkKey);
       }
 
+      const view = { key: slot.key, sprite, baseScale };
+      slotViews.push(view);
+
       const zone = this.add
         .zone(fcx, fcy, fw, fh)
         .setInteractive({ useHandCursor: true });
 
-      zone.on('pointerdown', () => {
-        if (this.selectedKey === slot.key) return;
-        this.selectedKey = slot.key;
-        this.registry.get('audioManager')?.playSfx('buildingClick');
-        this._clearLayout();
-        this._buildLayout();
+      zone.on('pointerover', () => {
+        pulseOnce(view);
       });
 
-      this.elements.push(highlight, sprite, zone);
+      zone.on('pointerdown', () => {
+        if (this.selectedKey !== slot.key) {
+          this.selectedKey = slot.key;
+          syncSelectionAlpha();
+          this.registry.get('audioManager')?.playSfx('buildingClick');
+        }
+        pulseOnce(view);
+      });
+
+      this.elements.push(sprite, zone);
     });
+
+    syncSelectionAlpha();
 
     // Embedded HTML name input cleanly aligned inside the wooden bar
     if (this.nameInput) {
