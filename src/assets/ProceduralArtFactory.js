@@ -462,6 +462,22 @@ export function ensureProceduralAssets(scene) {
       addCanvasSheet(scene, key, createCharacterSheet(palette, true), CHAR_FRAME_W, CHAR_FRAME_H);
     }
     registerSheetAnimations(scene, key, true);
+
+    // Optional dedicated per-direction animated walk spritesheets (e.g. player_1_walk_front)
+    for (const dir of ['front', 'back', 'left', 'right']) {
+      const sheetKey = `${key}_walk_${dir}`;
+      if (scene.textures.exists(sheetKey) && !scene.anims.exists(sheetKey)) {
+        const tex = scene.textures.get(sheetKey);
+        const names = tex?.getFrameNames?.() || [];
+        const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+        scene.anims.create({
+          key: sheetKey,
+          frames: scene.anims.generateFrameNumbers(sheetKey, { start: 0, end: Math.max(0, frameCount - 1) }),
+          frameRate: 14,
+          repeat: -1,
+        });
+      }
+    }
   }
 
   // 3 Base roaming villagers (4-dir, no climb)

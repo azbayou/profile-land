@@ -306,3 +306,79 @@ test('AmbientCreatureController hovers flying bat smoothly with altitude and bre
   assert.equal(toadSprite.y, 3060);
   assert.notEqual(toadSprite.scaleY, 0.33, 'static single-frame ground monster should gently breathe in place');
 });
+
+test('PlayerController plays directional front-walk spritesheet without wobble and restores static idle/dirs', () => {
+  const grid = Array.from({ length: 10 }, () => Array(10).fill(0));
+  const availableTex = new Set(['player_2', 'player_2_back', 'player_2_left', 'player_2_right']);
+  const availableAnims = new Set(['player_2_walk_front']);
+  let stoppedCount = 0;
+  const sprite = {
+    x: 200,
+    y: 200,
+    height: 512,
+    displayHeight: 112,
+    scaleX: 112 / 512,
+    scaleY: 112 / 512,
+    angle: 0,
+    flipX: false,
+    texture: { key: 'player_2' },
+    frame: { height: 512 },
+    scene: {
+      textures: { exists: (k) => availableTex.has(k) },
+      anims: { exists: (k) => availableAnims.has(k) },
+    },
+    anims: {
+      currentAnim: null,
+      isPlaying: false,
+      play(key) {
+        this.currentAnim = { key };
+        this.isPlaying = true;
+        sprite.frame = { height: 384 };
+      },
+      stop() {
+        this.isPlaying = false;
+        this.currentAnim = null;
+        stoppedCount += 1;
+        sprite.frame = { height: 512 };
+      },
+    },
+    setDepth() {},
+    setFlipX(v) {
+      this.flipX = v;
+    },
+    setAngle(a) {
+      this.angle = a;
+    },
+    setScale(sx, sy) {
+      this.scaleX = sx;
+      this.scaleY = sy;
+    },
+    setTexture(key) {
+      this.texture = { key };
+      this.frame = { height: 512 };
+    },
+  };
+
+  const player = new PlayerController({ sprite, spriteKey: 'player_2', walkableGrid: grid });
+  assert.equal(player.hasSheetAnims, false);
+
+  // Walking down/front plays dedicated 16-frame walk animation with zero angle wobble
+  player.update(0.1, { x: 0, y: 1 }, false);
+  assert.equal(sprite.anims.currentAnim?.key, 'player_2_walk_front');
+  assert.equal(sprite.anims.isPlaying, true);
+  assert.equal(sprite.angle, 0);
+  assert.equal(sprite.flipX, false);
+  assert.ok(Math.abs(sprite.scaleY - 112 / 384) < 1e-6);
+
+  // Stopping returns to static front idle texture cleanly
+  player.update(0.1, { x: 0, y: 0 }, false);
+  assert.equal(sprite.anims.isPlaying, false);
+  assert.ok(stoppedCount >= 1);
+  assert.equal(sprite.texture.key, 'player_2');
+  assert.ok(Math.abs(sprite.scaleY - 112 / 512) < 1e-6);
+
+  // Walking left switches to static left texture
+  player.update(0.1, { x: -1, y: 0 }, false);
+  assert.equal(sprite.texture.key, 'player_2_left');
+  assert.equal(sprite.flipX, false);
+});

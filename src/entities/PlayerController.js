@@ -27,11 +27,15 @@ export class PlayerController {
 
     this.baseScaleX = sprite?.scaleX ?? 1;
     this.baseScaleY = sprite?.scaleY ?? 1;
+    this.targetDisplayHeight =
+      sprite?.displayHeight || (sprite?.height ? sprite.height * this.baseScaleY : 0) || 0;
     this.walkBobElapsed = 0;
+    this.playingDirSheetAnim = false;
+    const animMgr = sprite?.scene?.anims;
+    const hasAnim = (k) =>
+      Boolean(animMgr?.exists?.(k) || sprite?.anims?.exists?.(k));
     this.hasSheetAnims = Boolean(
-      sprite?.anims &&
-        typeof sprite.anims.exists === 'function' &&
-        sprite.anims.exists(`${spriteKey}_walk_front`),
+      hasAnim(`${spriteKey}_walk_front`) && hasAnim(`${spriteKey}_idle_front`),
     );
 
     // Optional dedicated 4-directional static image textures (e.g. player_2_back/left/right)
@@ -46,6 +50,14 @@ export class PlayerController {
     this.dirTextures.climb = hasTex(`${spriteKey}_climb`)
       ? `${spriteKey}_climb`
       : this.dirTextures.back;
+
+    this.dirWalkAnims = {
+      front: hasAnim(`${spriteKey}_walk_front`) ? `${spriteKey}_walk_front` : null,
+      back: hasAnim(`${spriteKey}_walk_back`) ? `${spriteKey}_walk_back` : null,
+      left: hasAnim(`${spriteKey}_walk_left`) ? `${spriteKey}_walk_left` : null,
+      right: hasAnim(`${spriteKey}_walk_right`) ? `${spriteKey}_walk_right` : null,
+      climb: hasAnim(`${spriteKey}_walk_climb`) ? `${spriteKey}_walk_climb` : null,
+    };
 
     this.climbing = false;
     this.climbStartY = 0;
@@ -106,6 +118,19 @@ export class PlayerController {
     return dy >= 0 ? 'front' : 'back';
   }
 
+  _syncDisplayScale() {
+    if (!this.targetDisplayHeight || !this.sprite) return;
+    const frameH = this.sprite.frame?.height || this.sprite.height || 0;
+    if (frameH > 0) {
+      const s = this.targetDisplayHeight / frameH;
+      this.baseScaleX = s;
+      this.baseScaleY = s;
+      if (typeof this.sprite.setScale === 'function') {
+        this.sprite.setScale(s, s);
+      }
+    }
+  }
+
   _playAnim(mode, dir) {
     if (!this.sprite) return;
     if (this.hasSheetAnims && this.sprite.anims) {
@@ -113,7 +138,30 @@ export class PlayerController {
       if (this.sprite.anims.currentAnim?.key !== key) {
         this.sprite.anims.play(key, true);
       }
+      this.playingDirSheetAnim = true;
       return;
+    }
+
+    // Per-direction animated walk spritesheet (e.g. player_1_walk_front, player_2_walk_front)
+    const walkAnimKey = mode === 'walk' ? this.dirWalkAnims?.[dir] : null;
+    if (walkAnimKey && this.sprite.anims?.play) {
+      if (this.sprite.anims.currentAnim?.key !== walkAnimKey || !this.sprite.anims.isPlaying) {
+        this.sprite.anims.play(walkAnimKey, true);
+      }
+      if (typeof this.sprite.setFlipX === 'function') {
+        this.sprite.setFlipX(false);
+      }
+      if (typeof this.sprite.setAngle === 'function') {
+        this.sprite.setAngle(0);
+      }
+      this.playingDirSheetAnim = true;
+      this._syncDisplayScale();
+      return;
+    }
+
+    if (this.playingDirSheetAnim) {
+      this.sprite.anims?.stop?.();
+      this.playingDirSheetAnim = false;
     }
 
     // Dedicated directional static images (front/back/left/right/climb) — never mirror them
@@ -122,6 +170,7 @@ export class PlayerController {
       if (this.sprite.texture?.key !== dirKey) {
         this.sprite.setTexture(dirKey);
       }
+      this._syncDisplayScale();
       if (typeof this.sprite.setFlipX === 'function') {
         this.sprite.setFlipX(false);
       }
@@ -137,7 +186,7 @@ export class PlayerController {
   }
 
   _applySingleFrameMotion(dtSeconds, moving, climbing = false) {
-    if (this.hasSheetAnims || !this.sprite) return;
+    if (this.hasSheetAnims || this.playingDirSheetAnim || !this.sprite) return;
     if (!moving && !climbing) {
       this.walkBobElapsed = 0;
       if (typeof this.sprite.setAngle === 'function') this.sprite.setAngle(0);

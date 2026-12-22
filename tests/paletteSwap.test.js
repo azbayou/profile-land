@@ -71,3 +71,12 @@ test('animal pens use 384x384 animated spritesheets', () => {
     assert.equal(entry?.frameHeight, 384);
   }
 });
+
+test('main characters register 256x384 front-walk spritesheets', () => {
+  for (const key of ['player_1_walk_front', 'player_2_walk_front']) {
+    const entry = ASSET_MANIFEST[key];
+    assert.equal(entry?.type, 'spritesheet', `Expected spritesheet for ${key}`);
+    assert.equal(entry?.frameWidth, 256);
+    assert.equal(entry?.frameHeight, 384);
+  }
+});

@@ -53,11 +53,13 @@ export const ASSET_MANIFEST = {
   player_1_back: { type: 'image', path: './assets/characters/player-1-back.webp' },
   player_1_left: { type: 'image', path: './assets/characters/player-1-left.webp' },
   player_1_right: { type: 'image', path: './assets/characters/player-1-right.webp' },
+  player_1_walk_front: { type: 'spritesheet', path: './assets/characters/player-1-walk-front.webp', frameWidth: 256, frameHeight: 384 },
   player_2: { type: 'image', path: './assets/characters/player-2.webp' },
   player_2_select: { type: 'image', path: './assets/characters/player-2-select.webp' },
   player_2_back: { type: 'image', path: './assets/characters/player-2-back.webp' },
   player_2_left: { type: 'image', path: './assets/characters/player-2-left.webp' },
   player_2_right: { type: 'image', path: './assets/characters/player-2-right.webp' },
+  player_2_walk_front: { type: 'spritesheet', path: './assets/characters/player-2-walk-front.webp', frameWidth: 256, frameHeight: 384 },
 
   // Roaming Villagers (5 custom 4-dir NPCs; villager_6 is generated at runtime from villager_3)
   villager_1: { type: 'image', path: './assets/npcs/villager-1.webp' },

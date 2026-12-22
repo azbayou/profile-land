@@ -236,8 +236,8 @@ export class CharacterSelectScene extends Phaser.Scene {
         .setScale(baseAuraScale)
         .setVisible(false);
 
-      const textureKey =
-        slot.previewKey && this.textures.exists(slot.previewKey) ? slot.previewKey : slot.key;
+      const hasPreview = Boolean(slot.previewKey && this.textures.exists(slot.previewKey));
+      const textureKey = hasPreview ? slot.previewKey : slot.key;
       const sprite = this.add.sprite(icx, icy, textureKey, 0).setOrigin(0.5, 0.5);
       let baseScale = 1;
       if (sprite.width > 0 && sprite.height > 0) {
@@ -246,7 +246,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       }
 
       const walkKey = `${slot.key}_walk_front`;
-      if (this.anims.exists(walkKey)) {
+      if (!hasPreview && this.anims.exists(walkKey)) {
         sprite.play(walkKey);
       }
 
