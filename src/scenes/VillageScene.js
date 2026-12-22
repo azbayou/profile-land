@@ -334,6 +334,9 @@ export class VillageScene extends Phaser.Scene {
         spiritIdx += 1;
         x = sp.x;
         y = sp.y;
+      } else if (c.worldPos && Number.isFinite(c.worldPos.x) && Number.isFinite(c.worldPos.y)) {
+        x = c.worldPos.x;
+        y = c.worldPos.y;
       } else {
         const pos = tileToWorldCenter(c.tileX, c.tileY, this.tileSize);
         x = pos.x;
@@ -343,10 +346,13 @@ export class VillageScene extends Phaser.Scene {
       const sprite = this.add.sprite(x, y, c.spriteKey, 0).setOrigin(0.5, 1);
       if (c.type === 'spirit' && sprite.height > 0) {
         sprite.setScale(TARGET_SPIRIT_HEIGHT / sprite.height);
+      } else if (c.type === 'monster' && sprite.height > 0) {
+        const desiredH = c.heightPx || 96;
+        sprite.setScale(desiredH / sprite.height);
       } else {
         sprite.setScale(c.type === 'monster' ? 1.05 : 0.92);
       }
-      sprite.setDepth(sprite.y);
+      sprite.setDepth(sprite.y + (c.depthOffset || 0));
       this.shadowSystem.attachShadow(sprite, 10);
       this.creatures.push(
         new AmbientCreatureController({

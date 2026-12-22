@@ -4681,35 +4681,58 @@
   ],
   "ambientCreatures": [
     {
-      "id": "monster_1",
+      "id": "monster_bat_1",
       "type": "monster",
       "tileX": 7,
       "tileY": 26,
-      "spriteKey": "monster_slime",
+      "worldPos": {
+        "x": 900,
+        "y": 3175
+      },
+      "heightPx": 68,
+      "flies": true,
+      "depthOffset": 120,
+      "spriteKey": "monster_bat",
       "solid": false
     },
     {
-      "id": "monster_2",
+      "id": "monster_wolf_1",
       "type": "monster",
       "tileX": 14,
       "tileY": 27,
-      "spriteKey": "monster_shroom",
+      "worldPos": {
+        "x": 1740,
+        "y": 3325
+      },
+      "heightPx": 110,
+      "spriteKey": "monster_wolf",
       "solid": false
     },
     {
-      "id": "monster_3",
+      "id": "monster_toad_1",
       "type": "monster",
       "tileX": 21,
       "tileY": 25,
-      "spriteKey": "monster_slime",
+      "worldPos": {
+        "x": 2560,
+        "y": 3060
+      },
+      "heightPx": 84,
+      "depthOffset": 120,
+      "spriteKey": "monster_toad",
       "solid": false
     },
     {
-      "id": "monster_4",
+      "id": "monster_spider_1",
       "type": "monster",
       "tileX": 26,
       "tileY": 27,
-      "spriteKey": "monster_shroom",
+      "worldPos": {
+        "x": 3180,
+        "y": 3325
+      },
+      "heightPx": 96,
+      "spriteKey": "monster_spider",
       "solid": false
     },
     {

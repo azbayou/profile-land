@@ -204,6 +204,21 @@ test('bottom forest rows 24..28 are fully blocked and populated with tree/rock p
   );
 });
 
+test('all 4 new dungeon monsters exist strictly inside bottom forest (tileY >= 24)', () => {
+  const monsters = blueprint.ambientCreatures.filter((c) => c.type === 'monster');
+  const keys = monsters.map((m) => m.spriteKey).sort();
+  assert.deepEqual(keys, ['monster_bat', 'monster_spider', 'monster_toad', 'monster_wolf']);
+  for (const m of monsters) {
+    assert.ok(m.tileY >= 24, `monster ${m.id} must be inside bottom forest (tileY >= 24), got ${m.tileY}`);
+    assert.ok(
+      m.worldPos && m.worldPos.y >= 24 * blueprint.meta.tileSize,
+      `monster ${m.id} worldPos must be inside bottom forest`,
+    );
+  }
+  const bat = monsters.find((m) => m.spriteKey === 'monster_bat');
+  assert.equal(bat.flies, true);
+});
+
 test('pickRandomSpiritPositions keeps unpinned non-water spirits clear of all assets, guards, monsters, and bottom forest', () => {
   const unpinnedSpirits = [
     { id: 'u_fire_1', type: 'spirit', tileX: 10, tileY: 10, spriteKey: 'spirit_fire' },

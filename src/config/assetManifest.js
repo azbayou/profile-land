@@ -92,6 +92,10 @@ export const ASSET_MANIFEST = {
   // Ambient Forest Monsters & Elemental Spirits
   monster_slime: null,
   monster_shroom: null,
+  monster_bat: { type: 'spritesheet', path: './assets/creatures/monster-bat.webp', frameWidth: 160, frameHeight: 128 },
+  monster_wolf: { type: 'image', path: './assets/creatures/monster-wolf.webp' },
+  monster_toad: { type: 'image', path: './assets/creatures/monster-toad.webp' },
+  monster_spider: { type: 'image', path: './assets/creatures/monster-spider.webp' },
   spirit_wisp: null,
   spirit_leaf: null,
   spirit_fire: { type: 'spritesheet', path: './assets/creatures/spirit-fire.webp', frameWidth: 128, frameHeight: 128 },

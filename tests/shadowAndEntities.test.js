@@ -5,6 +5,7 @@ import { computeShadowTransform } from '../src/core/ShadowSystem.js';
 import { PlayerController } from '../src/entities/PlayerController.js';
 import { VillagerController } from '../src/entities/VillagerController.js';
 import { GuardController } from '../src/entities/GuardController.js';
+import { AmbientCreatureController } from '../src/entities/AmbientCreatureController.js';
 
 function createMockSprite(x, y) {
   return {
@@ -224,4 +225,55 @@ test('VillagerController switches dedicated 4-dir textures cleanly when facing a
 
   villager.faceToward(1200, 900);
   assert.equal(sprite.texture.key, 'villager_1');
+});
+
+test('AmbientCreatureController hovers flying bat smoothly with altitude and breathes ground monsters in place', () => {
+  const batAltitudes = [];
+  const batSprite = {
+    x: 900,
+    y: 3175,
+    scaleX: 0.5,
+    scaleY: 0.5,
+    anims: { exists: () => true, play() {} },
+    setDepth() {},
+    setScale(sx, sy) {
+      this.scaleX = sx;
+      this.scaleY = sy;
+    },
+  };
+  const bat = new AmbientCreatureController({
+    config: { spriteKey: 'monster_bat', type: 'monster', flies: true, depthOffset: 120 },
+    sprite: batSprite,
+    shadowSystem: { syncShadow: (_s, alt) => batAltitudes.push(alt) },
+    phaseOffset: 0,
+  });
+  bat.update(0.35);
+  const y1 = batSprite.y;
+  bat.update(0.85);
+  const y2 = batSprite.y;
+  assert.equal(batSprite.x, 900);
+  assert.notEqual(y1, y2, 'flying bat should hover up and down');
+  assert.ok(batAltitudes.every((a) => a > 0), 'bat shadow altitude should stay elevated');
+
+  const wolfSprite = {
+    x: 1740,
+    y: 3325,
+    scaleX: 0.43,
+    scaleY: 0.43,
+    anims: { exists: () => false, play() { throw new Error('should not play missing anim'); } },
+    setDepth() {},
+    setScale(sx, sy) {
+      this.scaleX = sx;
+      this.scaleY = sy;
+    },
+  };
+  const wolf = new AmbientCreatureController({
+    config: { spriteKey: 'monster_wolf', type: 'monster' },
+    sprite: wolfSprite,
+    phaseOffset: 0,
+  });
+  wolf.update(0.75);
+  assert.equal(wolfSprite.x, 1740);
+  assert.equal(wolfSprite.y, 3325);
+  assert.notEqual(wolfSprite.scaleY, 0.43, 'ground monster should gently breathe in place');
 });

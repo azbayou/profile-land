@@ -501,6 +501,13 @@ export function ensureProceduralAssets(scene) {
     registerCreatureIdle(scene, key, 4);
   }
 
+  if (scene.textures.exists('monster_bat')) {
+    const tex = scene.textures.get('monster_bat');
+    const names = tex?.getFrameNames?.() || [];
+    const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+    registerCreatureIdle(scene, 'monster_bat', frameCount, 7);
+  }
+
   const spirits = [
     ['spirit_wisp', 'wisp'],
     ['spirit_leaf', 'leaf'],
