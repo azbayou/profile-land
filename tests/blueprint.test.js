@@ -193,6 +193,15 @@ test('bottom forest rows 24..28 are fully blocked and populated with tree/rock p
   );
   assert.ok(forestProps.length >= 40, `Expected dense bottom forest props, found ${forestProps.length}`);
   assert.ok(forestProps.every((p) => p.solid === true), 'all forest props must be solid');
+  assert.ok(
+    forestProps.some((p) => p.spriteKey === 'prop_tree_sakura'),
+    'expected pink sakura trees in bottom forest',
+  );
+  assert.equal(
+    forestProps.filter((p) => p.spriteKey === 'prop_tree_apple').length,
+    0,
+    'bottom forest should not contain apple trees',
+  );
 });
 
 test('pickRandomSpiritPositions keeps unpinned non-water spirits clear of all assets, guards, monsters, and bottom forest', () => {

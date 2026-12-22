@@ -41,6 +41,7 @@ export const ASSET_MANIFEST = {
   prop_tree_pine_4: { type: 'image', path: './assets/props/tree-cluster-pine-4.webp' },
   prop_tree_leafy: { type: 'image', path: './assets/props/tree-cluster-leafy.webp' },
   prop_tree_apple: { type: 'image', path: './assets/props/tree-apple.webp' },
+  prop_tree_sakura: { type: 'image', path: './assets/props/tree-sakura.webp' },
   prop_rock_1: { type: 'image', path: './assets/props/rock-1.webp' },
   prop_rock_2: { type: 'image', path: './assets/props/rock-2.webp' },
   prop_pine_well_overlay: { type: 'image', path: './assets/props/pine-well-overlay.webp' },

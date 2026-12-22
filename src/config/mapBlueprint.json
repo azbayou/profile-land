@@ -3501,14 +3501,14 @@
         "w": 1,
         "h": 1
       },
-      "spriteKey": "prop_tree_apple",
+      "spriteKey": "prop_tree_sakura",
       "solid": true,
       "flat": false,
       "renderRect": {
-        "x": 1678,
-        "y": 2979,
-        "w": 166,
-        "h": 172
+        "x": 1658,
+        "y": 2963,
+        "w": 207,
+        "h": 188
       }
     },
     {
@@ -3699,14 +3699,14 @@
         "w": 1,
         "h": 1
       },
-      "spriteKey": "prop_tree_apple",
+      "spriteKey": "prop_tree_sakura",
       "solid": true,
       "flat": false,
       "renderRect": {
-        "x": 1312,
-        "y": 3123,
-        "w": 173,
-        "h": 179
+        "x": 1290,
+        "y": 3106,
+        "w": 216,
+        "h": 196
       }
     },
     {
@@ -4401,14 +4401,14 @@
         "w": 1,
         "h": 1
       },
-      "spriteKey": "prop_tree_apple",
+      "spriteKey": "prop_tree_sakura",
       "solid": true,
       "flat": false,
       "renderRect": {
-        "x": 378,
-        "y": 3040,
-        "w": 154,
-        "h": 160
+        "x": 356,
+        "y": 3020,
+        "w": 198,
+        "h": 180
       }
     },
     {
@@ -4437,14 +4437,14 @@
         "w": 1,
         "h": 1
       },
-      "spriteKey": "prop_tree_apple",
+      "spriteKey": "prop_tree_sakura",
       "solid": true,
       "flat": false,
       "renderRect": {
-        "x": 1040,
-        "y": 3000,
-        "w": 159,
-        "h": 165
+        "x": 1018,
+        "y": 2981,
+        "w": 203,
+        "h": 184
       }
     },
     {
@@ -4825,11 +4825,11 @@
     {
       "id": "spirit_wind_1",
       "type": "spirit",
-      "tileX": 11,
-      "tileY": 4,
+      "tileX": 5,
+      "tileY": 2,
       "worldPos": {
-        "x": 1382,
-        "y": 561
+        "x": 678,
+        "y": 344
       },
       "spriteKey": "spirit_wind",
       "solid": false
