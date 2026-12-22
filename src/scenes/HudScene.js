@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
-import { computeNearCharacterAnchor } from '../core/viewport.js';
+import { computeNearCharacterAnchor, worldToMinimap } from '../core/viewport.js';
 
 export class HudScene extends Phaser.Scene {
   constructor() {
@@ -25,9 +25,21 @@ export class HudScene extends Phaser.Scene {
       : "Bayu's profile land";
     this.root.appendChild(this.titlePill);
 
-    // Top-right persistent controls: Mute toggle + Close button
+    // Top-right persistent controls: Map toggle + Mute toggle + Close button
     this.topRight = document.createElement('div');
     this.topRight.className = 'hud-top-right rpg-interactive';
+
+    this.mapToggleBtn = document.createElement('button');
+    this.mapToggleBtn.type = 'button';
+    this.mapToggleBtn.className = 'hud-icon-btn hud-map-btn';
+    this.mapToggleBtn.setAttribute('aria-label', 'Toggle minimap');
+    this.mapToggleBtn.title = 'Toggle map (M)';
+    this.mapToggleBtn.textContent = '🗺';
+    this.mapToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audioManager?.playSfx('buildingClick');
+      this._setMinimapOpen(!this.isMinimapOpen);
+    });
 
     this.muteBtn = document.createElement('button');
     this.muteBtn.type = 'button';
@@ -56,8 +68,11 @@ export class HudScene extends Phaser.Scene {
       });
     });
 
-    this.topRight.append(this.muteBtn, this.closeBtn);
+    this.topRight.append(this.mapToggleBtn, this.muteBtn, this.closeBtn);
     this.root.appendChild(this.topRight);
+
+    // Collapsible top-right minimap
+    this._setupMinimap();
 
     // Near-character floating contextual prompts (Talk / Enter / Exit ↑)
     this.nearPlayerBar = document.createElement('div');
@@ -117,12 +132,36 @@ export class HudScene extends Phaser.Scene {
       this.cancelBtn.hidden = !walking;
     };
 
+    this.onPlayerPos = (pos) => {
+      if (!pos) return;
+      this.latestPlayerPos = pos;
+      this._drawMinimap();
+    };
+
+    this.onKeyDown = (e) => {
+      if (e.key !== 'm' && e.key !== 'M') return;
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
+      if (this.uiHooks.isPortfolioOpen?.() || this.uiHooks.isDialogueOpen?.() || this.uiHooks.isExitConfirmOpen?.()) {
+        return;
+      }
+      this._setMinimapOpen(!this.isMinimapOpen);
+    };
+
     this.game.events.on('hud:contextUpdate', this.onContextUpdate);
     this.game.events.on('hud:autoWalkState', this.onAutoWalkState);
+    this.game.events.on('hud:playerPos', this.onPlayerPos);
+    window.addEventListener('keydown', this.onKeyDown);
 
     this.events.once('shutdown', () => {
       this.game.events.off('hud:contextUpdate', this.onContextUpdate);
       this.game.events.off('hud:autoWalkState', this.onAutoWalkState);
+      this.game.events.off('hud:playerPos', this.onPlayerPos);
+      window.removeEventListener('keydown', this.onKeyDown);
+      if (this.minimapRafId) {
+        cancelAnimationFrame(this.minimapRafId);
+        this.minimapRafId = null;
+      }
       this.root?.remove();
     });
   }
@@ -144,6 +183,190 @@ export class HudScene extends Phaser.Scene {
     const muted = Boolean(this.audioManager?.isMuted());
     this.muteBtn.textContent = muted ? '🔇' : '🔊';
     this.muteBtn.title = muted ? 'Unmute audio' : 'Mute audio';
+  }
+
+  _setupMinimap() {
+    this.blueprint = this.registry.get('blueprint');
+    const worldW = this.blueprint?.meta?.worldWidth ?? 3480;
+    const worldH = this.blueprint?.meta?.worldHeight ?? 3480;
+    const tileSize = this.blueprint?.meta?.tileSize ?? 120;
+    const spawn = this.blueprint?.playerSpawn ?? { tileX: 14, tileY: 16 };
+    this.latestPlayerPos = {
+      x: spawn.tileX * tileSize + tileSize / 2,
+      y: spawn.tileY * tileSize + tileSize / 2,
+      worldW,
+      worldH,
+    };
+
+    const panel = document.createElement('div');
+    panel.className = 'hud-minimap-panel rpg-interactive';
+
+    const header = document.createElement('div');
+    header.className = 'hud-minimap-header';
+
+    const title = document.createElement('span');
+    title.className = 'hud-minimap-title';
+    title.textContent = 'Map';
+
+    const hideBtn = document.createElement('button');
+    hideBtn.type = 'button';
+    hideBtn.className = 'hud-minimap-close';
+    hideBtn.setAttribute('aria-label', 'Hide minimap');
+    hideBtn.title = 'Hide map';
+    hideBtn.textContent = '−';
+    hideBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._setMinimapOpen(false);
+    });
+
+    header.append(title, hideBtn);
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'hud-minimap-canvas';
+    canvas.width = 352;
+    canvas.height = 352;
+    this.minimapCanvas = canvas;
+    this.minimapCtx = canvas.getContext('2d');
+
+    panel.append(header, canvas);
+    this.root.appendChild(panel);
+    this.minimapPanel = panel;
+
+    this.minimapImg = new Image();
+    this.minimapImgLoaded = false;
+    this.minimapImg.onload = () => {
+      this.minimapImgLoaded = true;
+      this._drawMinimap();
+    };
+    this.minimapImg.src = './assets/map/base-map.webp';
+
+    // Open by default on desktop, collapsed on narrow mobile screens
+    this.isMinimapOpen = window.innerWidth >= 640;
+    this._setMinimapOpen(this.isMinimapOpen);
+
+    // Gentle pulse loop for the player marker when visible
+    const tick = () => {
+      if (this.isMinimapOpen) {
+        this._drawMinimap();
+      }
+      this.minimapRafId = requestAnimationFrame(tick);
+    };
+    this.minimapRafId = requestAnimationFrame(tick);
+  }
+
+  _setMinimapOpen(open) {
+    this.isMinimapOpen = Boolean(open);
+    if (this.minimapPanel) {
+      this.minimapPanel.hidden = !this.isMinimapOpen;
+    }
+    if (this.mapToggleBtn) {
+      this.mapToggleBtn.setAttribute('aria-expanded', String(this.isMinimapOpen));
+      this.mapToggleBtn.classList.toggle('is-active', this.isMinimapOpen);
+    }
+    if (this.isMinimapOpen) {
+      this._drawMinimap();
+    }
+  }
+
+  _drawMinimap() {
+    const ctx = this.minimapCtx;
+    const canvas = this.minimapCanvas;
+    if (!ctx || !canvas) return;
+
+    const size = canvas.width;
+    const bp = this.blueprint;
+    const worldW = this.latestPlayerPos?.worldW ?? bp?.meta?.worldWidth ?? 3480;
+    const worldH = this.latestPlayerPos?.worldH ?? bp?.meta?.worldHeight ?? 3480;
+    const tileSize = bp?.meta?.tileSize ?? 120;
+
+    ctx.clearRect(0, 0, size, size);
+
+    if (this.minimapImgLoaded) {
+      ctx.drawImage(this.minimapImg, 0, 0, size, size);
+    } else {
+      ctx.fillStyle = '#88aa62';
+      ctx.fillRect(0, 0, size, size);
+    }
+
+    // Draw subtle forest canopy & boulder markers for bottom forest props
+    for (const p of bp?.props ?? []) {
+      if (!p.spriteKey?.startsWith('prop_tree_') && !p.spriteKey?.startsWith('prop_rock_')) continue;
+      const r = p.renderRect;
+      if (!r) continue;
+      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h / 2, worldW, worldH, size);
+      const rad = Math.max(4, (Math.max(r.w, r.h) / worldW) * size * 0.48);
+      ctx.fillStyle = p.spriteKey.startsWith('prop_rock_') ? '#8b8378' : '#3d6338';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Portfolio building landmark dots
+    const bColors = {
+      education: '#6c9fd4',
+      experience: '#e3b24f',
+      projects: '#b27ed4',
+      contact: '#df7d6a',
+    };
+    for (const b of bp?.buildings ?? []) {
+      const r = b.renderRect || {
+        x: b.tileX * tileSize,
+        y: b.tileY * tileSize,
+        w: (b.footprint?.w ?? 3) * tileSize,
+        h: (b.footprint?.h ?? 3) * tileSize,
+      };
+      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h / 2, worldW, worldH, size);
+      ctx.fillStyle = bColors[b.id] || '#f5e6c8';
+      ctx.strokeStyle = '#2f2014';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Exit Giant Tree landmark
+    if (bp?.exitTree) {
+      const t = bp.exitTree;
+      const r = t.renderRect || {
+        x: t.tileX * tileSize,
+        y: t.tileY * tileSize,
+        w: (t.footprint?.w ?? 4) * tileSize,
+        h: (t.footprint?.h ?? 7) * tileSize,
+      };
+      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h * 0.72, worldW, worldH, size);
+      ctx.fillStyle = '#7ad4cf';
+      ctx.strokeStyle = '#2f2014';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Live pulsing player marker
+    if (this.latestPlayerPos) {
+      const pm = worldToMinimap(this.latestPlayerPos.x, this.latestPlayerPos.y, worldW, worldH, size);
+      const pulse = (Math.sin(performance.now() * 0.006) + 1) / 2;
+
+      ctx.fillStyle = `rgba(224, 65, 55, ${0.22 + (1 - pulse) * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(pm.x, pm.y, 15 + pulse * 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fffaf0';
+      ctx.strokeStyle = '#2f2014';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(pm.x, pm.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e04137';
+      ctx.beginPath();
+      ctx.arc(pm.x, pm.y, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   _setupJoystick() {

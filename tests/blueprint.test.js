@@ -173,3 +173,62 @@ test('pickRandomSpiritPositions keeps water spirits around the 3 lakes and rando
 
   assert.notDeepEqual(nonWaterA, nonWaterB, 'different rng seeds should randomize non-water spirit positions');
 });
+
+test('bottom forest rows 24..28 are fully blocked and populated with tree/rock props', () => {
+  for (let y = 24; y <= 28; y += 1) {
+    assert.ok(
+      blueprint.collisionGrid[y].every((cell) => cell === 1),
+      `collisionGrid row ${y} must be completely blocked (1)`,
+    );
+  }
+  const forestProps = blueprint.props.filter(
+    (p) =>
+      p.tileY >= 24 &&
+      (p.spriteKey.startsWith('prop_tree_') || p.spriteKey.startsWith('prop_rock_')),
+  );
+  assert.ok(forestProps.length >= 40, `Expected dense bottom forest props, found ${forestProps.length}`);
+  assert.ok(forestProps.every((p) => p.solid === true), 'all forest props must be solid');
+});
+
+test('pickRandomSpiritPositions keeps non-water spirits clear of all assets, guards, monsters, and bottom forest', () => {
+  const spirits = blueprint.ambientCreatures.filter((c) => c.type === 'spirit');
+  const positions = pickRandomSpiritPositions(spirits, blueprint, (() => {
+    let s = 12345;
+    return () => {
+      s = (s * 1664525 + 1013904223) % 4294967296;
+      return s / 4294967296;
+    };
+  })());
+
+  const rectContains = (x, y, r, pad = 0) =>
+    x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
+
+  const rects = [
+    ...blueprint.buildings.map((b) => ({ id: b.id, r: b.renderRect })),
+    ...blueprint.props.map((p) => ({ id: p.id, r: p.renderRect })),
+    { id: 'exitTree', r: blueprint.exitTree.renderRect },
+  ];
+
+  for (let i = 0; i < spirits.length; i += 1) {
+    const s = spirits[i];
+    if (s.spriteKey === 'spirit_water') continue;
+    const p = positions[i];
+    assert.ok(p.y < 24 * blueprint.meta.tileSize, `spirit ${s.id} entered bottom forest: y=${p.y}`);
+    for (const item of rects) {
+      if (!item.r) continue;
+      assert.ok(
+        !rectContains(p.x, p.y, item.r, 10),
+        `spirit ${s.id} at (${p.x},${p.y}) overlaps asset ${item.id}`,
+      );
+    }
+    for (const g of blueprint.npcs.filter((n) => n.role === 'guard' && n.worldPos)) {
+      const d = Math.hypot(p.x - g.worldPos.x, p.y - g.worldPos.y);
+      assert.ok(d >= 100, `spirit ${s.id} too close to guard ${g.id}: ${d.toFixed(1)}px`);
+    }
+    for (const m of blueprint.ambientCreatures.filter((c) => c.type === 'monster')) {
+      const mp = tileToWorldCenter(m.tileX, m.tileY, blueprint.meta.tileSize);
+      const d = Math.hypot(p.x - mp.x, p.y - mp.y);
+      assert.ok(d >= 160, `spirit ${s.id} too close to monster ${m.id}: ${d.toFixed(1)}px`);
+    }
+  }
+});

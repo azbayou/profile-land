@@ -7,6 +7,7 @@ import {
   formatDialogueLines,
   isPointerOverUI,
   sanitizePlayerName,
+  worldToMinimap,
 } from '../src/core/viewport.js';
 
 test('evaluateBuildingClick allows exactly 20 tiles and rejects beyond 20 tiles', () => {
@@ -63,4 +64,10 @@ test('computeNearCharacterAnchor sits right of character, flips near right edge,
 
   const bottomClamped = computeNearCharacterAnchor(400, 900, 190, 92, 1280, 720);
   assert.equal(bottomClamped.top, 720 - 92 - 20);
+});
+
+test('worldToMinimap scales accurately and clamps out-of-bounds coordinates', () => {
+  assert.deepEqual(worldToMinimap(0, 0, 3480, 3480, 176), { x: 0, y: 0 });
+  assert.deepEqual(worldToMinimap(1740, 1740, 3480, 3480, 200), { x: 100, y: 100 });
+  assert.deepEqual(worldToMinimap(5000, -100, 3480, 3480, 176), { x: 176, y: 0 });
 });

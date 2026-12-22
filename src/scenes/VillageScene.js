@@ -675,6 +675,13 @@ export class VillageScene extends Phaser.Scene {
       c.update(dt);
     }
 
+    this.game.events.emit('hud:playerPos', {
+      x: this.playerSprite.x,
+      y: this.playerSprite.y,
+      worldW: this.worldW,
+      worldH: this.worldH,
+    });
+
     if (this.isExiting) return;
 
     // Proximity checks for NPCs (1.8 tiles = 216 px)

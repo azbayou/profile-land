@@ -249,8 +249,18 @@ export const LAKE_CENTERS = [
   { x: 180, y: 3060 },
 ];
 
-function isInsideBuildingRect(x, y, blueprint, padding = 20) {
+function isPointInsideRect(x, y, r, padding = 0) {
+  return (
+    x >= r.x - padding &&
+    x <= r.x + r.w + padding &&
+    y >= r.y - padding &&
+    y <= r.y + r.h + padding
+  );
+}
+
+function isBlockedByWorldAsset(x, y, blueprint, padding = 34) {
   const tileSize = blueprint?.meta?.tileSize ?? 120;
+
   for (const b of blueprint?.buildings ?? []) {
     const r = b.renderRect || {
       x: b.tileX * tileSize,
@@ -258,24 +268,54 @@ function isInsideBuildingRect(x, y, blueprint, padding = 20) {
       w: (b.footprint?.w ?? 3) * tileSize,
       h: (b.footprint?.h ?? 3) * tileSize,
     };
-    if (
-      x >= r.x - padding &&
-      x <= r.x + r.w + padding &&
-      y >= r.y - padding &&
-      y <= r.y + r.h + padding
-    ) {
-      return true;
+    if (isPointInsideRect(x, y, r, padding)) return true;
+  }
+
+  for (const p of blueprint?.props ?? []) {
+    const r = p.renderRect || {
+      x: p.tileX * tileSize,
+      y: p.tileY * tileSize,
+      w: (p.footprint?.w ?? 1) * tileSize,
+      h: (p.footprint?.h ?? 1) * tileSize,
+    };
+    if (isPointInsideRect(x, y, r, padding)) return true;
+  }
+
+  if (blueprint?.exitTree) {
+    const t = blueprint.exitTree;
+    const r = t.renderRect || {
+      x: t.tileX * tileSize,
+      y: t.tileY * tileSize,
+      w: (t.footprint?.w ?? 4) * tileSize,
+      h: (t.footprint?.h ?? 7) * tileSize,
+    };
+    if (isPointInsideRect(x, y, r, padding)) return true;
+  }
+
+  for (const npc of blueprint?.npcs ?? []) {
+    if (npc.role === 'guard' && npc.worldPos) {
+      if (Math.hypot(x - npc.worldPos.x, y - npc.worldPos.y) < 115) return true;
     }
   }
+
+  for (const c of blueprint?.ambientCreatures ?? []) {
+    if (c.type === 'monster') {
+      const mPos = tileToWorldCenter(c.tileX, c.tileY, tileSize);
+      if (Math.hypot(x - mPos.x, y - mPos.y) < 180) return true;
+    }
+  }
+
   return false;
 }
 
 /**
  * Computes world positions for elemental spirits:
  * - Water spirits (`spirit_water`) are placed strictly around the 3 lakes (`LAKE_CENTERS`).
- * - All other spirits are randomized across the map with clean spacing and avoiding main buildings.
+ * - All other spirits are placed on open walkable village tiles (tileY <= 23), avoiding
+ *   every building, prop (houses, stalls, farms, wells, trees, rocks), Exit Tree, guard, and monster.
  */
 export function pickRandomSpiritPositions(spirits, blueprint, rng = Math.random) {
+  const tileSize = blueprint?.meta?.tileSize ?? 120;
   const worldW = blueprint?.meta?.worldWidth ?? 3480;
   const worldH = blueprint?.meta?.worldHeight ?? 3480;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -284,14 +324,14 @@ export function pickRandomSpiritPositions(spirits, blueprint, rng = Math.random)
   const placed = [];
   let waterIdx = 0;
 
-  // First place water spirits around each of the 3 lakes
+  // First place water spirits cleanly over/around each of the 3 lakes
   for (let i = 0; i < spirits.length; i += 1) {
     const s = spirits[i];
     if (s.spriteKey !== 'spirit_water') continue;
     const lake = LAKE_CENTERS[waterIdx % LAKE_CENTERS.length];
     waterIdx += 1;
     const angle = rng() * Math.PI * 2;
-    const radius = 40 + rng() * 95;
+    const radius = 25 + rng() * 65;
     const pos = {
       x: clamp(Math.round(lake.x + Math.cos(angle) * radius), 60, worldW - 60),
       y: clamp(Math.round(lake.y + Math.sin(angle) * radius), 60, worldH - 60),
@@ -300,26 +340,62 @@ export function pickRandomSpiritPositions(spirits, blueprint, rng = Math.random)
     placed.push(pos);
   }
 
-  // Then place remaining spirits randomly across the map with spacing & building avoidance
-  const margin = 160;
+  // Gather open walkable village tiles (tileY <= 23) excluding spawn, entrances, exit triggers
+  const excluded = new Set();
+  const addKey = (t) => {
+    if (t && Number.isInteger(t.tileX) && Number.isInteger(t.tileY)) {
+      excluded.add(`${t.tileX},${t.tileY}`);
+    }
+  };
+  addKey(blueprint?.playerSpawn);
+  for (const b of blueprint?.buildings ?? []) addKey(b.entranceTile);
+  for (const trig of blueprint?.exitTree?.triggerTiles ?? []) addKey(trig);
+
+  const walkable = Array.isArray(blueprint?.collisionGrid) ? buildWalkableGrid(blueprint) : [];
+  const maxRow = Math.min(23, walkable.length - 1);
+  const openTiles = [];
+  for (let y = 0; y <= maxRow; y += 1) {
+    const row = walkable[y] ?? [];
+    for (let x = 0; x < row.length; x += 1) {
+      if (row[x] === 0 && !excluded.has(`${x},${y}`)) {
+        const center = tileToWorldCenter(x, y, tileSize);
+        if (!isBlockedByWorldAsset(center.x, center.y, blueprint, 34)) {
+          openTiles.push({ tileX: x, tileY: y, ...center });
+        }
+      }
+    }
+  }
+
+  // Shuffle open tile candidates with deterministic rng
+  for (let i = openTiles.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [openTiles[i], openTiles[j]] = [openTiles[j], openTiles[i]];
+  }
+
   for (let i = 0; i < spirits.length; i += 1) {
     if (positions[i]) continue;
     let chosen = null;
-    for (const minDist of [320, 200, 0]) {
-      for (let attempt = 0; attempt < 80; attempt += 1) {
-        const x = Math.round(margin + rng() * (worldW - margin * 2));
-        const y = Math.round(margin + rng() * (worldH - margin * 2));
-        if (isInsideBuildingRect(x, y, blueprint, 24)) continue;
-        if (minDist > 0 && placed.some((p) => Math.hypot(p.x - x, p.y - y) < minDist)) continue;
-        chosen = { x, y };
+
+    for (const minDist of [380, 260, 140, 0]) {
+      for (const tile of openTiles) {
+        if (minDist > 0 && placed.some((p) => Math.hypot(p.x - tile.x, p.y - tile.y) < minDist)) {
+          continue;
+        }
+        const jx = clamp(Math.round(tile.x + (rng() * 40 - 20)), 60, worldW - 60);
+        const jy = clamp(Math.round(tile.y + (rng() * 40 - 20)), 60, worldH - 60);
+        if (!isBlockedByWorldAsset(jx, jy, blueprint, 34)) {
+          chosen = { x: jx, y: jy };
+        } else {
+          chosen = { x: tile.x, y: tile.y };
+        }
         break;
       }
       if (chosen) break;
     }
+
     if (!chosen) {
-      const tileSize = blueprint?.meta?.tileSize ?? 120;
-      const fallback = tileToWorldCenter(spirits[i].tileX, spirits[i].tileY, tileSize);
-      chosen = { x: clamp(fallback.x, margin, worldW - margin), y: clamp(fallback.y, margin, worldH - margin) };
+      const fallback = tileToWorldCenter(spirits[i].tileX, Math.min(23, spirits[i].tileY), tileSize);
+      chosen = { x: clamp(fallback.x, 60, worldW - 60), y: clamp(fallback.y, 60, worldH - 60) };
     }
     positions[i] = chosen;
     placed.push(chosen);

@@ -91,6 +91,21 @@ export function computeNearCharacterAnchor(
 }
 
 /**
+ * Maps world coordinates (px) onto a square minimap canvas of `mapSize` px, clamped safely.
+ */
+export function worldToMinimap(x, y, worldW = 3480, worldH = 3480, mapSize = 176) {
+  const safeW = Math.max(1, Number(worldW) || 3480);
+  const safeH = Math.max(1, Number(worldH) || 3480);
+  const size = Math.max(1, Number(mapSize) || 176);
+  const cx = Math.max(0, Math.min(safeW, Number(x) || 0));
+  const cy = Math.max(0, Math.min(safeH, Number(y) || 0));
+  return {
+    x: (cx / safeW) * size,
+    y: (cy / safeH) * size,
+  };
+}
+
+/**
  * Isolates world clicks when the user interacts with HTML overlay controls.
  */
 export function isPointerOverUI(target) {
