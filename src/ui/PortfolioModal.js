@@ -224,7 +224,7 @@ export class PortfolioModal {
     const header = document.createElement('div');
     header.className = 'rpg-modal-header';
     header.innerHTML = `
-      <div>
+      <div class="rpg-modal-title-wrap">
         <div class="rpg-modal-sub">${escapeHtml(meta.subtitle)}</div>
         <h2 class="rpg-modal-title">${escapeHtml(meta.title)}</h2>
       </div>
@@ -253,7 +253,11 @@ export class PortfolioModal {
       });
     });
 
-    card.append(header, scrollBody);
+    const ornaments = document.createElement('div');
+    ornaments.className = 'rpg-modal-ornaments';
+    ornaments.setAttribute('aria-hidden', 'true');
+
+    card.append(header, scrollBody, ornaments);
     backdrop.appendChild(card);
     this.overlay.appendChild(backdrop);
     this.backdrop = backdrop;

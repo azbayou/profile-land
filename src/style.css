@@ -311,7 +311,7 @@ body {
   z-index: 40;
 }
 
-/* Dialogue Box (Matching Parchment & Timber) */
+/* Dialogue Box (Antique Parchment, Timber Double-Rail & Iron/Vine Corners) */
 .rpg-dialogue {
   position: absolute;
   left: 50%;
@@ -319,18 +319,36 @@ body {
   transform: translateX(-50%);
   width: min(640px, calc(100vw - 24px));
   background:
-    radial-gradient(circle at 12% 18%, rgba(255, 252, 240, 0.6), transparent 55%),
-    linear-gradient(180deg, var(--parchment-light), var(--parchment));
-  border: 5px solid var(--wood-mid);
-  border-radius: 12px;
-  outline: 2.5px solid var(--ink-dark);
-  padding: 14px 18px 12px;
+    radial-gradient(circle at 14% 20%, rgba(255, 250, 232, 0.68), transparent 55%),
+    radial-gradient(circle at 86% 85%, rgba(196, 158, 102, 0.25), transparent 52%),
+    linear-gradient(180deg, #faf0d8 0%, #f1e0bc 100%);
+  border: 5px solid #6e5236;
+  border-radius: 6px;
+  outline: 2.5px solid #281a0f;
+  padding: 15px 22px 13px;
   box-shadow:
-    inset 0 0 0 2px var(--ink),
-    inset 0 0 18px rgba(143, 104, 65, 0.16),
-    0 7px 0 rgba(47, 32, 20, 0.3);
+    inset 0 0 0 1.5px #2b1c10,
+    inset 0 0 0 4px #f4e5c3,
+    inset 0 0 0 5.5px rgba(107, 79, 52, 0.58),
+    inset 0 0 22px rgba(120, 82, 42, 0.16),
+    0 8px 18px rgba(28, 18, 10, 0.38);
   cursor: pointer;
   z-index: 35;
+}
+
+.rpg-dialogue::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='44' viewBox='0 0 64 44'%3E%3Cpath d='M2 2 H34 L28 9 H11 V24 L4 30 V2 Z' fill='%238c7656' stroke='%2326190f' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M4 4 H28 L25 7 H9 V21 L6 24 V4 Z' fill='%23ad9672' opacity='0.45'/%3E%3Ccircle cx='8' cy='7' r='1.7' fill='%233d3126' stroke='%2324170d' stroke-width='0.8'/%3E%3Ccircle cx='21' cy='5.5' r='1.2' fill='%233d3126'/%3E%3Ccircle cx='6.5' cy='19' r='1.2' fill='%233d3126'/%3E%3Cpath d='M28 6 C38 2,48 9,58 5' fill='none' stroke='%233e5725' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M36 4 C39 -1,45 0,43 5 C40 7,37 6,36 4 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.1'/%3E%3Cpath d='M46 7 C50 2,56 4,53 9 C50 11,47 9,46 7 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.1'/%3E%3Cpath d='M7 26 C3 33,10 38,6 42' fill='none' stroke='%233e5725' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M6 31 C11 29,14 34,9 36 C6 36,5 33,6 31 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.1'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='44' viewBox='0 0 64 44'%3E%3Cg transform='scale(-1,1) translate(-64,0)'%3E%3Cpath d='M2 2 H34 L28 9 H11 V24 L4 30 V2 Z' fill='%238c7656' stroke='%2326190f' stroke-width='1.8' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='7' r='1.7' fill='%233d3126' stroke='%2324170d' stroke-width='0.8'/%3E%3Ccircle cx='21' cy='5.5' r='1.2' fill='%233d3126'/%3E%3Cpath d='M28 6 C38 2,48 9,58 5' fill='none' stroke='%233e5725' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M36 4 C39 -1,45 0,43 5 C40 7,37 6,36 4 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.1'/%3E%3Cpath d='M46 7 C50 2,56 4,53 9 C50 11,47 9,46 7 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='44' viewBox='0 0 64 44'%3E%3Cg transform='scale(1,-1) translate(0,-44)'%3E%3Cpath d='M2 2 H34 L28 9 H11 V24 L4 30 V2 Z' fill='%238c7656' stroke='%2326190f' stroke-width='1.8' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='7' r='1.7' fill='%233d3126' stroke='%2324170d' stroke-width='0.8'/%3E%3Ccircle cx='21' cy='5.5' r='1.2' fill='%233d3126'/%3E%3Cpath d='M28 6 C38 2,48 9,58 5' fill='none' stroke='%233e5725' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M38 5 C42 0,48 2,45 7 C42 9,39 7,38 5 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='44' viewBox='0 0 64 44'%3E%3Cg transform='scale(-1,-1) translate(-64,-44)'%3E%3Cpath d='M2 2 H34 L28 9 H11 V24 L4 30 V2 Z' fill='%238c7656' stroke='%2326190f' stroke-width='1.8' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='7' r='1.7' fill='%233d3126' stroke='%2324170d' stroke-width='0.8'/%3E%3Ccircle cx='21' cy='5.5' r='1.2' fill='%233d3126'/%3E%3Cpath d='M28 6 C38 2,48 9,58 5' fill='none' stroke='%233e5725' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M36 4 C39 -1,45 0,43 5 C40 7,37 6,36 4 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: top left, top right, bottom left, bottom right;
+  background-repeat: no-repeat;
+  background-size: 64px 44px;
 }
 
 .rpg-dialogue-header {
@@ -344,24 +362,25 @@ body {
   font-family: Georgia, Cambria, serif;
   font-weight: 700;
   font-size: 18px;
-  color: var(--ink);
+  color: #3a2414;
 }
 
 .rpg-dialogue-role {
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
-  border: 2px solid var(--wood-dark);
-  border-radius: 6px;
+  background: linear-gradient(180deg, #ead098 0%, #d1aa6a 58%, #b98d4e 100%);
+  border: 2px solid #26190f;
+  border-radius: 4px;
   padding: 1px 9px;
   font-size: 11px;
   font-weight: 800;
-  color: var(--ink);
+  color: #2b1b0e;
+  box-shadow: inset 0 0 0 1.5px #6c6155, 0 1px 2px rgba(30, 18, 8, 0.28);
 }
 
 .rpg-dialogue-text {
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--sepia);
+  color: #3e2817;
   min-height: 44px;
 }
 
@@ -374,16 +393,16 @@ body {
 .rpg-dialogue-hint {
   font-size: 12px;
   font-weight: 700;
-  color: var(--sepia-muted);
+  color: #6b4e33;
 }
 
 /* ============================================================================
-   Portfolio Modal — Weathered Timber, Aged Parchment, Stone Rivets & Moss
+   Portfolio Modal — Antique Parchment, Riveted Iron/Bronze Rails & Ivy Vines
    ============================================================================ */
 .rpg-modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(44, 31, 20, 0.56);
+  background: rgba(34, 22, 12, 0.62);
   display: grid;
   place-items: center;
   padding: 18px;
@@ -392,112 +411,149 @@ body {
 
 .rpg-modal-card {
   position: relative;
-  width: min(840px, 100%);
+  width: min(860px, 100%);
   max-height: min(88dvh, 780px);
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(circle at 15% 12%, rgba(255, 250, 232, 0.72), transparent 45%),
-    radial-gradient(circle at 86% 88%, rgba(212, 180, 130, 0.32), transparent 48%),
-    linear-gradient(180deg, #faf1db 0%, #f1e1bf 100%);
-  border: 7px solid var(--wood-mid);
-  border-radius: 10px;
-  outline: 3px solid var(--ink-dark);
+    radial-gradient(circle at 18% 20%, rgba(255, 250, 232, 0.8), transparent 44%),
+    radial-gradient(circle at 82% 82%, rgba(202, 165, 108, 0.3), transparent 48%),
+    radial-gradient(circle at 50% 50%, #f8eed6 0%, #efdcba 72%, #e4ca9a 100%);
+  border: 7px solid #6e5236;
+  border-radius: 7px;
+  outline: 2.5px solid #281a0f;
   box-shadow:
-    inset 0 0 0 2px var(--ink-dark),
-    inset 0 0 26px rgba(122, 86, 48, 0.18),
-    0 14px 34px rgba(28, 18, 10, 0.45);
-  overflow: hidden;
+    inset 0 0 0 2px #2b1c10,
+    inset 0 0 0 4px rgba(186, 150, 102, 0.42),
+    inset 0 0 0 5.5px #4b3420,
+    inset 0 0 44px rgba(102, 68, 32, 0.24),
+    0 16px 38px rgba(24, 14, 7, 0.52);
+  overflow: visible;
 }
 
-/* Header with weathered timber divider bar & moss tufts at edges */
+/* Ornate corner iron L-brackets & draping botanical ivy vines above header/edges */
+.rpg-modal-ornaments {
+  position: absolute;
+  inset: -11px;
+  pointer-events: none;
+  z-index: 6;
+  background-image:
+    /* Top-left: iron corner bracket + draping ivy leaves */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M3 3 H58 L48 16 H17 V50 L4 60 V3 Z' fill='%23685c50' stroke='%2324170d' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M6 6 H50 L44 13 H14 V44 L7 50 V6 Z' fill='%238b7e6f' opacity='0.55'/%3E%3Ccircle cx='12' cy='11' r='2.6' fill='%233c332b' stroke='%2324170d' stroke-width='1.1'/%3E%3Ccircle cx='39' cy='9' r='1.9' fill='%233c332b' stroke='%2324170d' stroke-width='0.9'/%3E%3Ccircle cx='10' cy='39' r='1.9' fill='%233c332b' stroke='%2324170d' stroke-width='0.9'/%3E%3Cpath d='M48 10 C64 4,82 14,104 8 M54 14 C70 18,84 12,96 16' fill='none' stroke='%233e5725' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M10 48 C4 68,18 84,10 108 M16 56 C22 72,14 86,20 98' fill='none' stroke='%233e5725' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M60 8 C65 0,76 2,72 11 C67 15,61 13,60 8 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M78 13 C84 5,95 8,90 16 C85 20,79 17,78 13 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M92 7 C99 1,108 5,103 12 C98 15,93 12,92 7 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.3'/%3E%3Cpath d='M42 18 C48 14,56 20,51 27 C46 30,41 25,42 18 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M24 18 C32 13,40 21,34 29 C28 32,22 25,24 18 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M14 58 C23 55,27 65,19 71 C13 72,10 64,14 58 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M8 76 C17 72,22 82,14 88 C8 90,5 82,8 76 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M16 92 C24 90,26 99,18 104 C13 104,11 97,16 92 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.3'/%3E%3C/svg%3E"),
+    /* Top-right: mirrored iron bracket + draping ivy */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg transform='scale(-1,1) translate(-120,0)'%3E%3Cpath d='M3 3 H58 L48 16 H17 V50 L4 60 V3 Z' fill='%23685c50' stroke='%2324170d' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M6 6 H50 L44 13 H14 V44 L7 50 V6 Z' fill='%238b7e6f' opacity='0.55'/%3E%3Ccircle cx='12' cy='11' r='2.6' fill='%233c332b' stroke='%2324170d' stroke-width='1.1'/%3E%3Ccircle cx='39' cy='9' r='1.9' fill='%233c332b' stroke='%2324170d' stroke-width='0.9'/%3E%3Ccircle cx='10' cy='39' r='1.9' fill='%233c332b' stroke='%2324170d' stroke-width='0.9'/%3E%3Cpath d='M48 10 C64 4,82 14,104 8 M54 14 C70 18,84 12,96 16' fill='none' stroke='%233e5725' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M10 48 C4 68,18 84,10 108 M16 56 C22 72,14 86,20 98' fill='none' stroke='%233e5725' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M60 8 C65 0,76 2,72 11 C67 15,61 13,60 8 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M78 13 C84 5,95 8,90 16 C85 20,79 17,78 13 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M92 7 C99 1,108 5,103 12 C98 15,93 12,92 7 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.3'/%3E%3Cpath d='M42 18 C48 14,56 20,51 27 C46 30,41 25,42 18 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M24 18 C32 13,40 21,34 29 C28 32,22 25,24 18 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M14 58 C23 55,27 65,19 71 C13 72,10 64,14 58 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M8 76 C17 72,22 82,14 88 C8 90,5 82,8 76 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M16 92 C24 90,26 99,18 104 C13 104,11 97,16 92 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E"),
+    /* Bottom-left */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg transform='scale(1,-1) translate(0,-120)'%3E%3Cpath d='M3 3 H58 L48 16 H17 V50 L4 60 V3 Z' fill='%23685c50' stroke='%2324170d' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M6 6 H50 L44 13 H14 V44 L7 50 V6 Z' fill='%238b7e6f' opacity='0.5'/%3E%3Ccircle cx='12' cy='11' r='2.6' fill='%233c332b' stroke='%2324170d' stroke-width='1.1'/%3E%3Ccircle cx='39' cy='9' r='1.9' fill='%233c332b' stroke='%2324170d' stroke-width='0.9'/%3E%3Ccircle cx='10' cy='39' r='1.9' fill='%233c332b' stroke='%2324170d' stroke-width='0.9'/%3E%3Cpath d='M48 10 C64 4,82 14,102 8 M10 48 C4 68,18 82,10 102' fill='none' stroke='%233e5725' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M60 8 C66 1,76 4,71 12 C66 16,60 13,60 8 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M80 12 C86 5,96 8,91 16 C86 19,80 16,80 12 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.3'/%3E%3Cpath d='M13 58 C22 55,26 65,18 71 C12 72,9 64,13 58 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M8 78 C16 74,21 84,13 90 C7 91,5 84,8 78 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E"),
+    /* Bottom-right */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg transform='scale(-1,-1) translate(-120,-120)'%3E%3Cpath d='M3 3 H58 L48 16 H17 V50 L4 60 V3 Z' fill='%23685c50' stroke='%2324170d' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M6 6 H50 L44 13 H14 V44 L7 50 V6 Z' fill='%238b7e6f' opacity='0.5'/%3E%3Ccircle cx='12' cy='11' r='2.6' fill='%233c332b' stroke='%2324170d' stroke-width='1.1'/%3E%3Ccircle cx='39' cy='9' r='1.9' fill='%233c332b' stroke='%2324170d' stroke-width='0.9'/%3E%3Ccircle cx='10' cy='39' r='1.9' fill='%233c332b' stroke='%2324170d' stroke-width='0.9'/%3E%3Cpath d='M48 10 C64 4,82 14,102 8 M10 48 C4 68,18 82,10 102' fill='none' stroke='%233e5725' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M60 8 C66 1,76 4,71 12 C66 16,60 13,60 8 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M80 12 C86 5,96 8,91 16 C86 19,80 16,80 12 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.3'/%3E%3Cpath d='M13 58 C22 55,26 65,18 71 C12 72,9 64,13 58 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.4'/%3E%3Cpath d='M8 78 C16 74,21 84,13 90 C7 91,5 84,8 78 Z' fill='%237fa352' stroke='%23261a10' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: top left, top right, bottom left, bottom right;
+  background-repeat: no-repeat;
+  background-size: 112px 112px;
+}
+
+/* Header banner: rich dark-umber to golden-parchment gradient with double-rail divider */
 .rpg-modal-header {
   position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 18px 24px 16px;
-  background: transparent;
-  border-bottom: 6px solid var(--wood-mid);
+  padding: 20px 30px 18px 34px;
+  background:
+    linear-gradient(180deg, rgba(255, 240, 200, 0.14) 0%, transparent 40%, rgba(28, 16, 6, 0.16) 100%),
+    linear-gradient(90deg, #4b311c 0%, #63442a 24%, #9c794f 54%, #c6a575 82%, #d4b687 100%);
+  border-bottom: 5px solid #6b4f34;
+  border-top-left-radius: 1px;
+  border-top-right-radius: 1px;
   box-shadow:
-    inset 0 -2px 0 var(--ink-dark),
-    0 2px 0 var(--ink-dark);
+    inset 0 -1.5px 0 #281a0f,
+    0 1.5px 0 #281a0f,
+    0 3px 6px rgba(34, 20, 10, 0.22);
+  flex-shrink: 0;
 }
 
-.rpg-modal-header::before,
-.rpg-modal-header::after {
+.rpg-modal-title-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.rpg-modal-title-wrap::after {
   content: '';
-  position: absolute;
-  bottom: -4px;
-  width: 34px;
-  height: 11px;
-  background:
-    radial-gradient(circle at 30% 60%, var(--moss) 4px, transparent 5px),
-    radial-gradient(circle at 60% 45%, #95b162 4.5px, transparent 5.5px),
-    radial-gradient(circle at 82% 70%, var(--moss-dark) 3.5px, transparent 4.5px);
+  display: block;
+  width: 150px;
+  height: 12px;
+  margin-top: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='12' viewBox='0 0 150 12'%3E%3Cpath d='M2 6 H112 C124 6,128 1,134 3 C139 5,137 10,130 9 C125 8,125 4,130 4' fill='none' stroke='%23d8b878' stroke-width='1.4' stroke-linecap='round' opacity='0.72'/%3E%3Ccircle cx='141' cy='6' r='1.6' fill='%23d8b878' opacity='0.68'/%3E%3C/svg%3E") left center / 150px 12px no-repeat;
   pointer-events: none;
 }
 
-.rpg-modal-header::before {
-  left: 10px;
-}
-
-.rpg-modal-header::after {
-  right: 10px;
-  transform: scaleX(-1);
-}
-
 .rpg-modal-sub {
+  font-family: Georgia, Cambria, serif;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--sepia-muted);
+  letter-spacing: 0.09em;
+  color: #ebd7b2;
+  text-shadow: 0 1px 2px rgba(26, 14, 6, 0.65);
 }
 
 .rpg-modal-title {
   margin: 2px 0 0;
   font-family: Georgia, Cambria, 'Times New Roman', serif;
-  font-size: 28px;
-  line-height: 1.12;
-  color: #4a2f1a;
-  text-shadow: 0 1px 0 rgba(255, 250, 232, 0.8);
+  font-size: 30px;
+  line-height: 1.1;
+  color: #f8e2b5;
+  text-shadow: 0 2px 3px rgba(32, 18, 8, 0.72);
 }
 
-/* Timber & stone-rivet Close button */
+/* Riveted iron-and-gold plaque Close button */
 .rpg-close-btn {
   position: relative;
-  border: 2.5px solid var(--ink-dark);
-  border-radius: 6px;
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
-  color: var(--ink);
+  border: 2px solid #26190f;
+  border-radius: 5px;
+  background:
+    radial-gradient(circle at 6px 6px, #2b1d12 1.6px, transparent 2px),
+    radial-gradient(circle at calc(100% - 6px) 6px, #2b1d12 1.6px, transparent 2px),
+    radial-gradient(circle at 6px calc(100% - 6px), #2b1d12 1.6px, transparent 2px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #2b1d12 1.6px, transparent 2px),
+    linear-gradient(180deg, #ead098 0%, #d1aa6a 55%, #b98d4e 100%);
+  color: #2b1b0e;
+  font-family: Georgia, Cambria, serif;
   font-weight: 800;
   font-size: 14px;
-  padding: 9px 20px;
+  padding: 8px 22px;
   cursor: pointer;
+  text-shadow: 0 1px 0 rgba(255, 245, 218, 0.55);
   box-shadow:
-    inset 0 0 0 2px #9e754a,
-    inset 0 2px 0 rgba(255, 248, 224, 0.65),
-    0 3px 0 rgba(47, 32, 20, 0.35);
+    inset 0 0 0 2.5px #6c6155,
+    inset 0 0 0 3.5px #2d1f13,
+    inset 0 6px 8px rgba(255, 244, 210, 0.35),
+    0 2px 4px rgba(30, 18, 8, 0.35);
+  z-index: 2;
 }
 
 .rpg-close-btn:hover {
-  filter: brightness(1.04);
+  filter: brightness(1.06);
 }
 
 .rpg-close-btn:active {
-  transform: translateY(2px);
-  box-shadow: inset 0 0 0 2px #9e754a, 0 1px 0 rgba(47, 32, 20, 0.35);
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 0 0 2.5px #6c6155,
+    inset 0 0 0 3.5px #2d1f13,
+    0 1px 2px rgba(30, 18, 8, 0.35);
 }
 
-/* Scrollable body with weathered wooden scrollbar */
+/* Scrollable body with antique wooden scrollbar */
 .rpg-modal-body {
-  padding: 20px 22px 22px;
+  padding: 22px 28px 22px;
   overflow-y: auto;
+  min-height: 0;
+  flex: 1;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: #b48a5c #ead7b3;
+  scrollbar-color: #a47e50 #e8d3ab;
 }
 
 .rpg-modal-body::-webkit-scrollbar {
@@ -505,70 +561,59 @@ body {
 }
 
 .rpg-modal-body::-webkit-scrollbar-track {
-  background: #ead7b3;
-  border-left: 2px solid var(--wood-dark);
+  background: #e8d3ab;
+  border-left: 2px solid #5c4228;
 }
 
 .rpg-modal-body::-webkit-scrollbar-thumb {
   background: linear-gradient(90deg, #b88e60, #977046);
-  border: 2px solid var(--ink-dark);
-  border-radius: 6px;
+  border: 2px solid #281a0f;
+  border-radius: 5px;
 }
 
 .rpg-modal-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
-/* Inner timber-framed card with 4 stone corner rivets & subtle moss accents */
+/* Inner antique double-rail bronze/wood framed card with ornate corner plates & vines */
 .rpg-card {
   position: relative;
   background:
-    radial-gradient(circle at 8% 12%, rgba(255, 252, 240, 0.55), transparent 55%),
-    linear-gradient(180deg, #fbf3de, #f3e4c2);
-  border: 5px solid var(--wood-mid);
-  border-radius: 6px;
-  outline: 2.5px solid var(--ink-dark);
-  padding: 16px 20px;
+    radial-gradient(circle at 12% 14%, rgba(255, 252, 240, 0.65), transparent 55%),
+    radial-gradient(circle at 88% 86%, rgba(206, 174, 120, 0.2), transparent 55%),
+    linear-gradient(180deg, #faf0d8 0%, #f1e0bc 100%);
+  border: 4px solid #75583a;
+  border-radius: 3px;
+  outline: 2px solid #2b1c10;
+  padding: 18px 24px;
   box-shadow:
-    inset 0 0 0 1.5px var(--ink-dark),
-    inset 0 0 14px rgba(133, 94, 54, 0.14),
-    0 4px 0 rgba(47, 32, 20, 0.2);
+    inset 0 0 0 1.5px #2b1c10,
+    inset 0 0 0 5px #f5e7c7,
+    inset 0 0 0 6.5px rgba(107, 79, 52, 0.65),
+    inset 0 0 20px rgba(124, 88, 48, 0.16),
+    0 3px 6px rgba(36, 22, 10, 0.18);
 }
 
-/* Stone corner rivet plates using layered background */
 .rpg-card::before {
   content: '';
   position: absolute;
   inset: -6px;
   pointer-events: none;
-  background:
-    /* 4 stone corner brackets */
-    linear-gradient(var(--stone), var(--stone)) top left / 15px 15px no-repeat,
-    linear-gradient(var(--stone), var(--stone)) top right / 15px 15px no-repeat,
-    linear-gradient(var(--stone), var(--stone)) bottom left / 15px 15px no-repeat,
-    linear-gradient(var(--stone), var(--stone)) bottom right / 15px 15px no-repeat;
-  border-radius: 4px;
-  opacity: 0;
-}
-
-/* Crisp SVG corner stone-rivets + tiny moss tufts on every inner card */
-.rpg-card {
+  z-index: 2;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%239d9487' stroke='%232f2014' stroke-width='2'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%234b4238'/%3E%3Ccircle cx='20' cy='5' r='3.5' fill='%237f9a52'/%3E%3Ccircle cx='23' cy='7' r='2.5' fill='%2395b162'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='scale(-1,1) translate(-26,0)'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%239d9487' stroke='%232f2014' stroke-width='2'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%234b4238'/%3E%3Ccircle cx='19' cy='5' r='3' fill='%237f9a52'/%3E%3C/g%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='scale(1,-1) translate(0,-26)'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%239d9487' stroke='%232f2014' stroke-width='2'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%234b4238'/%3E%3C/g%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='scale(-1,-1) translate(-26,-26)'%3E%3Crect x='1' y='1' width='14' height='14' rx='2' fill='%239d9487' stroke='%232f2014' stroke-width='2'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%234b4238'/%3E%3Ccircle cx='19' cy='4' r='3' fill='%237f9a52'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(180deg, #fbf3de, #f3e4c2);
-  background-position:
-    top -5px left -5px,
-    top -5px right -5px,
-    bottom -5px left -5px,
-    bottom -5px right -5px,
-    center;
+    /* Top-left bronze bracket + rivets + leafy vine */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='54' viewBox='0 0 84 54'%3E%3Cpath d='M2 2 H38 L31 10 H12 V28 L3 35 V2 Z' fill='%238c7656' stroke='%2326190f' stroke-width='1.9' stroke-linejoin='round'/%3E%3Cpath d='M4 4 H33 L29 8 H10 V24 L5 28 V4 Z' fill='%23b59e78' opacity='0.45'/%3E%3Ccircle cx='8.5' cy='8' r='1.8' fill='%233d3126' stroke='%2324170d' stroke-width='0.9'/%3E%3Ccircle cx='25' cy='6' r='1.3' fill='%233d3126'/%3E%3Ccircle cx='7' cy='23' r='1.3' fill='%233d3126'/%3E%3Cpath d='M32 7 C46 2,60 10,76 5 M8 30 C4 38,11 45,6 51' fill='none' stroke='%233e5725' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M40 5 C44 -1,52 1,49 7 C45 10,41 8,40 5 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.2'/%3E%3Cpath d='M56 8 C61 2,68 4,65 10 C61 13,57 11,56 8 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.2'/%3E%3Cpath d='M68 5 C73 0,79 3,76 8 C72 10,69 8,68 5 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.1'/%3E%3Cpath d='M8 35 C14 33,17 40,11 43 C7 43,6 38,8 35 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.1'/%3E%3C/svg%3E"),
+    /* Top-right */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='54' viewBox='0 0 84 54'%3E%3Cg transform='scale(-1,1) translate(-84,0)'%3E%3Cpath d='M2 2 H38 L31 10 H12 V28 L3 35 V2 Z' fill='%238c7656' stroke='%2326190f' stroke-width='1.9' stroke-linejoin='round'/%3E%3Cpath d='M4 4 H33 L29 8 H10 V24 L5 28 V4 Z' fill='%23b59e78' opacity='0.45'/%3E%3Ccircle cx='8.5' cy='8' r='1.8' fill='%233d3126' stroke='%2324170d' stroke-width='0.9'/%3E%3Ccircle cx='25' cy='6' r='1.3' fill='%233d3126'/%3E%3Ccircle cx='7' cy='23' r='1.3' fill='%233d3126'/%3E%3Cpath d='M32 7 C46 2,60 10,76 5 M8 30 C4 38,11 45,6 51' fill='none' stroke='%233e5725' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M40 5 C44 -1,52 1,49 7 C45 10,41 8,40 5 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.2'/%3E%3Cpath d='M56 8 C61 2,68 4,65 10 C61 13,57 11,56 8 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.2'/%3E%3Cpath d='M68 5 C73 0,79 3,76 8 C72 10,69 8,68 5 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.1'/%3E%3Cpath d='M8 35 C14 33,17 40,11 43 C7 43,6 38,8 35 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E"),
+    /* Bottom-left */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='54' viewBox='0 0 84 54'%3E%3Cg transform='scale(1,-1) translate(0,-54)'%3E%3Cpath d='M2 2 H38 L31 10 H12 V28 L3 35 V2 Z' fill='%238c7656' stroke='%2326190f' stroke-width='1.9' stroke-linejoin='round'/%3E%3Cpath d='M4 4 H33 L29 8 H10 V24 L5 28 V4 Z' fill='%23b59e78' opacity='0.4'/%3E%3Ccircle cx='8.5' cy='8' r='1.8' fill='%233d3126' stroke='%2324170d' stroke-width='0.9'/%3E%3Ccircle cx='25' cy='6' r='1.3' fill='%233d3126'/%3E%3Ccircle cx='7' cy='23' r='1.3' fill='%233d3126'/%3E%3Cpath d='M32 7 C46 2,60 10,74 6 M8 30 C4 38,10 44,6 50' fill='none' stroke='%233e5725' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M42 6 C46 0,53 2,50 8 C46 11,42 9,42 6 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.2'/%3E%3Cpath d='M58 8 C63 3,70 5,67 11 C63 13,59 11,58 8 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.1'/%3E%3Cpath d='M8 36 C13 34,16 40,10 43 C7 43,6 39,8 36 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E"),
+    /* Bottom-right */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='54' viewBox='0 0 84 54'%3E%3Cg transform='scale(-1,-1) translate(-84,-54)'%3E%3Cpath d='M2 2 H38 L31 10 H12 V28 L3 35 V2 Z' fill='%238c7656' stroke='%2326190f' stroke-width='1.9' stroke-linejoin='round'/%3E%3Cpath d='M4 4 H33 L29 8 H10 V24 L5 28 V4 Z' fill='%23b59e78' opacity='0.4'/%3E%3Ccircle cx='8.5' cy='8' r='1.8' fill='%233d3126' stroke='%2324170d' stroke-width='0.9'/%3E%3Ccircle cx='25' cy='6' r='1.3' fill='%233d3126'/%3E%3Ccircle cx='7' cy='23' r='1.3' fill='%233d3126'/%3E%3Cpath d='M32 7 C46 2,60 10,74 6 M8 30 C4 38,10 44,6 50' fill='none' stroke='%233e5725' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M42 6 C46 0,53 2,50 8 C46 11,42 9,42 6 Z' fill='%23789c4d' stroke='%23261a10' stroke-width='1.2'/%3E%3Cpath d='M58 8 C63 3,70 5,67 11 C63 13,59 11,58 8 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.1'/%3E%3Cpath d='M8 36 C13 34,16 40,10 43 C7 43,6 39,8 36 Z' fill='%235f803c' stroke='%23261a10' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: top left, top right, bottom left, bottom right;
   background-repeat: no-repeat;
-  background-size: 26px 26px, 26px 26px, 26px 26px, 26px 26px, cover;
+  background-size: 84px 54px;
 }
 
 .rpg-card-header {
@@ -582,15 +627,15 @@ body {
 .rpg-card-title {
   font-family: Georgia, Cambria, serif;
   font-weight: 700;
-  font-size: 18px;
-  color: var(--ink);
+  font-size: 19px;
+  color: #3a2414;
 }
 
 .rpg-card-sub {
   font-size: 13px;
   font-weight: 700;
-  color: var(--sepia);
-  margin-top: 1px;
+  color: #5d3f26;
+  margin-top: 2px;
 }
 
 .rpg-lead,
@@ -598,31 +643,55 @@ body {
   margin: 0;
   font-size: 14.5px;
   line-height: 1.58;
-  color: var(--sepia);
+  color: #382515;
+}
+
+.rpg-lead {
+  padding: 0 2px;
 }
 
 .rpg-muted {
   margin: 0;
   font-size: 14px;
-  color: var(--sepia-muted);
+  color: #6b4e33;
 }
 
-/* Chamfered wooden-parchment plaques for Dates, Tags & Links */
-.rpg-badge {
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
-  border: 2px solid var(--wood-dark);
+/* Unified riveted iron-and-gold plaque badges, links, buttons & tags */
+.rpg-badge,
+.rpg-pill-link,
+.rpg-tag {
+  background:
+    radial-gradient(circle at 5px 5px, #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) 5px, #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at 5px calc(100% - 5px), #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #2b1d12 1.3px, transparent 1.7px),
+    linear-gradient(180deg, #ead098 0%, #d1aa6a 55%, #b98d4e 100%);
+  border: 2px solid #26190f;
   border-radius: 5px;
-  padding: 3px 12px;
+  color: #2b1b0e;
+  text-shadow: 0 1px 0 rgba(255, 245, 218, 0.55);
+  box-shadow:
+    inset 0 0 0 2px #6c6155,
+    inset 0 0 0 3px #2d1f13,
+    inset 0 5px 7px rgba(255, 244, 210, 0.3),
+    0 2px 3px rgba(30, 18, 8, 0.3);
+}
+
+.rpg-badge {
+  padding: 4px 13px;
   font-size: 12px;
   font-weight: 800;
-  color: var(--ink);
   white-space: nowrap;
-  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.7), 0 2px 0 rgba(47, 32, 20, 0.22);
 }
 
 .rpg-badge-accent {
-  background: linear-gradient(180deg, #b8cf88, #8ea85c);
-  color: #2f2014;
+  background:
+    radial-gradient(circle at 5px 5px, #263119 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) 5px, #263119 1.3px, transparent 1.7px),
+    radial-gradient(circle at 5px calc(100% - 5px), #263119 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #263119 1.3px, transparent 1.7px),
+    linear-gradient(180deg, #c7d996 0%, #9db368 58%, #839a50 100%);
+  color: #241a0f;
 }
 
 .rpg-contact-row {
@@ -631,13 +700,13 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .rpg-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
-  color: var(--ink);
+  font-size: 14.5px;
+  color: #2f1e11;
   word-break: break-all;
 }
 
@@ -645,37 +714,32 @@ body {
 .rpg-tag-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 9px;
+  margin-top: 9px;
 }
 
 .rpg-pill-link {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
-  color: var(--ink);
-  border: 2px solid var(--wood-dark);
-  border-radius: 5px;
-  padding: 6px 14px;
+  padding: 7px 17px;
   font-size: 13px;
   font-weight: 800;
-  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.7), 0 2px 0 rgba(47, 32, 20, 0.25);
+  transition: filter 120ms ease, transform 100ms ease;
 }
 
 .rpg-pill-link:hover {
-  filter: brightness(1.04);
+  filter: brightness(1.06);
+}
+
+.rpg-pill-link:active {
+  transform: translateY(1px);
 }
 
 .rpg-tag {
-  background: linear-gradient(180deg, var(--plaque-top), #dfbf8f);
-  border: 2px solid var(--wood-dark);
-  border-radius: 5px;
-  padding: 3px 11px;
-  font-size: 12.5px;
+  padding: 4px 12px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--ink);
-  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.65), 0 2px 0 rgba(47, 32, 20, 0.2);
 }
 
 .rpg-skill-group + .rpg-skill-group {
@@ -687,22 +751,22 @@ body {
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--sepia);
+  color: #5d3f26;
   margin-bottom: 4px;
 }
 
 .rpg-projects-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .rpg-project-img {
   width: 100%;
   height: 145px;
   object-fit: cover;
-  border-radius: 6px;
-  border: 2.5px solid var(--wood-dark);
+  border-radius: 4px;
+  border: 2.5px solid #4d3520;
   margin-bottom: 10px;
 }
 
@@ -710,67 +774,130 @@ body {
   margin-top: 10px;
 }
 
+/* Footer link flanked by delicate symmetrical scroll flourishes */
 .rpg-modal-footer-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   text-align: center;
-  padding-top: 4px;
-  font-size: 13px;
+  padding-top: 6px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
-.rpg-modal-footer-link a {
-  color: var(--wood-dark);
+.rpg-modal-footer-link::before,
+.rpg-modal-footer-link::after {
+  content: '';
+  display: inline-block;
+  width: 44px;
+  height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='12' viewBox='0 0 44 12'%3E%3Cpath d='M2 6 C12 6,16 1,24 3 C30 5,28 10,22 9 C18 8,19 4,23 5 M28 6 H42' fill='none' stroke='%238c6e4b' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='35' cy='3.2' r='1.3' fill='%23a6865e'/%3E%3C/svg%3E") center / 44px 12px no-repeat;
+  opacity: 0.85;
+  flex-shrink: 0;
 }
 
-/* Exit Confirm Card (Parchment & Timber) */
+.rpg-modal-footer-link::after {
+  transform: scaleX(-1);
+}
+
+.rpg-modal-footer-link a {
+  color: #4f351e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rpg-modal-footer-link a:hover {
+  color: #2c1b0e;
+}
+
+/* Exit Confirm Card (Matching Antique Parchment & Riveted Frame) */
 .rpg-confirm-card {
-  width: min(370px, 100%);
-  background: linear-gradient(180deg, var(--parchment-light), var(--parchment));
-  border: 6px solid var(--wood-mid);
-  border-radius: 10px;
-  outline: 3px solid var(--ink-dark);
-  padding: 22px;
-  box-shadow: inset 0 0 0 2px var(--ink-dark), 0 10px 26px rgba(28, 18, 10, 0.42);
+  position: relative;
+  width: min(380px, 100%);
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 250, 232, 0.72), transparent 55%),
+    linear-gradient(180deg, #faf0d8 0%, #f1e0bc 100%);
+  border: 6px solid #6e5236;
+  border-radius: 6px;
+  outline: 2.5px solid #281a0f;
+  padding: 24px 26px;
+  box-shadow:
+    inset 0 0 0 1.5px #2b1c10,
+    inset 0 0 0 4.5px #f4e5c3,
+    inset 0 0 0 6px rgba(107, 79, 52, 0.6),
+    0 14px 30px rgba(24, 14, 7, 0.48);
   text-align: center;
 }
 
 .rpg-confirm-title {
   margin: 0 0 8px;
   font-family: Georgia, Cambria, serif;
-  font-size: 23px;
-  color: #4a2f1a;
+  font-size: 24px;
+  color: #3f2715;
 }
 
 .rpg-confirm-actions {
   display: flex;
   justify-content: center;
-  gap: 10px;
-  margin-top: 16px;
+  gap: 12px;
+  margin-top: 18px;
 }
 
 .rpg-btn {
-  border: 2.5px solid var(--ink-dark);
-  border-radius: 7px;
-  padding: 9px 18px;
-  font-size: 14px;
+  border: 2px solid #26190f;
+  border-radius: 5px;
+  padding: 8px 18px;
+  font-family: Georgia, Cambria, serif;
+  font-size: 13.5px;
   font-weight: 800;
   cursor: pointer;
-  color: var(--ink);
-  box-shadow: 0 2px 0 rgba(47, 32, 20, 0.28);
+  color: #2b1b0e;
+  text-shadow: 0 1px 0 rgba(255, 245, 218, 0.55);
+  background:
+    radial-gradient(circle at 5px 5px, #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) 5px, #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at 5px calc(100% - 5px), #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #2b1d12 1.3px, transparent 1.7px),
+    linear-gradient(180deg, #ead098 0%, #d1aa6a 55%, #b98d4e 100%);
+  box-shadow:
+    inset 0 0 0 2px #6c6155,
+    inset 0 0 0 3px #2d1f13,
+    inset 0 5px 7px rgba(255, 244, 210, 0.3),
+    0 2px 3px rgba(30, 18, 8, 0.32);
+}
+
+.rpg-btn:hover {
+  filter: brightness(1.06);
+}
+
+.rpg-btn:active {
+  transform: translateY(1px);
 }
 
 .rpg-btn-small {
-  padding: 6px 12px;
-  font-size: 12px;
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bot));
+  padding: 7px 16px;
+  font-size: 12.5px;
 }
 
 .rpg-btn-primary {
-  background: linear-gradient(180deg, #dd8678, var(--rose));
-  color: #fff8e7;
+  background:
+    radial-gradient(circle at 5px 5px, #3b1c17 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) 5px, #3b1c17 1.3px, transparent 1.7px),
+    radial-gradient(circle at 5px calc(100% - 5px), #3b1c17 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #3b1c17 1.3px, transparent 1.7px),
+    linear-gradient(180deg, #d88370 0%, #be6350 60%, #a24e3d 100%);
+  color: #fff6e6;
+  text-shadow: 0 1px 2px rgba(42, 14, 10, 0.55);
 }
 
 .rpg-btn-secondary {
-  background: linear-gradient(180deg, var(--parchment-light), var(--parchment-deep));
+  background:
+    radial-gradient(circle at 5px 5px, #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) 5px, #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at 5px calc(100% - 5px), #2b1d12 1.3px, transparent 1.7px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #2b1d12 1.3px, transparent 1.7px),
+    linear-gradient(180deg, #f5e8cb 0%, #e0c99d 100%);
 }
 
 /* Transparent embedded name input directly over Character Select's wooden name bar */
