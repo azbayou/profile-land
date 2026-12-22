@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
 import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
-import { computeNearCharacterAnchor, worldToMinimap } from '../core/viewport.js';
+import {
+  computeNearCharacterAnchor,
+  findMinimapLandmarkAt,
+  worldToMinimap,
+} from '../core/viewport.js';
 
 export class HudScene extends Phaser.Scene {
   constructor() {
@@ -227,8 +231,65 @@ export class HudScene extends Phaser.Scene {
     canvas.height = 352;
     this.minimapCanvas = canvas;
     this.minimapCtx = canvas.getContext('2d');
+    this.hoveredLandmark = null;
 
-    panel.append(header, canvas);
+    const tooltip = document.createElement('div');
+    tooltip.className = 'hud-minimap-tooltip';
+    tooltip.hidden = true;
+    this.minimapTooltip = tooltip;
+
+    const getCanvasPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      return {
+        mx: (e.clientX - rect.left) * (canvas.width / rect.width),
+        my: (e.clientY - rect.top) * (canvas.height / rect.height),
+        lx: e.clientX - rect.left,
+        ly: e.clientY - rect.top,
+        rectW: rect.width,
+        rectH: rect.height,
+      };
+    };
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pos = getCanvasPos(e);
+      if (!pos) return;
+      const hit = findMinimapLandmarkAt(pos.mx, pos.my, this._getMinimapLandmarks(canvas.width), 22);
+      this.hoveredLandmark = hit;
+      canvas.style.cursor = hit ? 'pointer' : 'default';
+      if (hit) {
+        tooltip.textContent = hit.label;
+        tooltip.hidden = false;
+        const leftCss = (hit.x / canvas.width) * pos.rectW + 5;
+        const topCss = (hit.y / canvas.height) * pos.rectH + 28;
+        tooltip.style.right = `${Math.max(4, Math.min(pos.rectW - 20, pos.rectW - leftCss - 12))}px`;
+        tooltip.style.top = `${Math.max(2, topCss - 32)}px`;
+      } else {
+        tooltip.hidden = true;
+      }
+      this._drawMinimap();
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      this.hoveredLandmark = null;
+      canvas.style.cursor = 'default';
+      tooltip.hidden = true;
+      this._drawMinimap();
+    });
+
+    canvas.addEventListener('click', (e) => {
+      const pos = getCanvasPos(e);
+      if (!pos) return;
+      const hit = findMinimapLandmarkAt(pos.mx, pos.my, this._getMinimapLandmarks(canvas.width), 22);
+      if (!hit) return;
+      e.stopPropagation();
+      this.scene.get('VillageScene')?.events.emit('hud:minimapLandmarkClick', {
+        id: hit.id,
+        kind: hit.kind,
+      });
+    });
+
+    panel.append(header, canvas, tooltip);
     this.root.appendChild(panel);
     this.minimapPanel = panel;
 
@@ -268,6 +329,66 @@ export class HudScene extends Phaser.Scene {
     }
   }
 
+  _getMinimapLandmarks(size) {
+    const bp = this.blueprint;
+    const worldW = this.latestPlayerPos?.worldW ?? bp?.meta?.worldWidth ?? 3480;
+    const worldH = this.latestPlayerPos?.worldH ?? bp?.meta?.worldHeight ?? 3480;
+    const tileSize = bp?.meta?.tileSize ?? 120;
+    const friendly = {
+      education: 'Academy · Education',
+      experience: 'Townhall · Experience',
+      projects: 'Workshop · Projects',
+      contact: 'Watchtower · Contact',
+    };
+    const bColors = {
+      education: '#6c9fd4',
+      experience: '#e3b24f',
+      projects: '#b27ed4',
+      contact: '#df7d6a',
+    };
+
+    const items = [];
+    for (const b of bp?.buildings ?? []) {
+      const r = b.renderRect || {
+        x: b.tileX * tileSize,
+        y: b.tileY * tileSize,
+        w: (b.footprint?.w ?? 3) * tileSize,
+        h: (b.footprint?.h ?? 3) * tileSize,
+      };
+      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h / 2, worldW, worldH, size);
+      items.push({
+        id: b.id,
+        kind: 'building',
+        label: friendly[b.id] || b.label,
+        color: bColors[b.id] || '#f5e6c8',
+        radius: 11,
+        x: m.x,
+        y: m.y,
+      });
+    }
+
+    if (bp?.exitTree) {
+      const t = bp.exitTree;
+      const r = t.renderRect || {
+        x: t.tileX * tileSize,
+        y: t.tileY * tileSize,
+        w: (t.footprint?.w ?? 4) * tileSize,
+        h: (t.footprint?.h ?? 7) * tileSize,
+      };
+      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h * 0.72, worldW, worldH, size);
+      items.push({
+        id: 'exit_tree',
+        kind: 'exit',
+        label: 'Giant Tree · Exit ↑',
+        color: '#7ad4cf',
+        radius: 10,
+        x: m.x,
+        y: m.y,
+      });
+    }
+    return items;
+  }
+
   _drawMinimap() {
     const ctx = this.minimapCtx;
     const canvas = this.minimapCanvas;
@@ -277,7 +398,6 @@ export class HudScene extends Phaser.Scene {
     const bp = this.blueprint;
     const worldW = this.latestPlayerPos?.worldW ?? bp?.meta?.worldWidth ?? 3480;
     const worldH = this.latestPlayerPos?.worldH ?? bp?.meta?.worldHeight ?? 3480;
-    const tileSize = bp?.meta?.tileSize ?? 120;
 
     ctx.clearRect(0, 0, size, size);
 
@@ -301,45 +421,21 @@ export class HudScene extends Phaser.Scene {
       ctx.fill();
     }
 
-    // Portfolio building landmark dots
-    const bColors = {
-      education: '#6c9fd4',
-      experience: '#e3b24f',
-      projects: '#b27ed4',
-      contact: '#df7d6a',
-    };
-    for (const b of bp?.buildings ?? []) {
-      const r = b.renderRect || {
-        x: b.tileX * tileSize,
-        y: b.tileY * tileSize,
-        w: (b.footprint?.w ?? 3) * tileSize,
-        h: (b.footprint?.h ?? 3) * tileSize,
-      };
-      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h / 2, worldW, worldH, size);
-      ctx.fillStyle = bColors[b.id] || '#f5e6c8';
-      ctx.strokeStyle = '#2f2014';
-      ctx.lineWidth = 4;
+    // Portfolio building & Exit Tree landmark dots (with hover halo)
+    const landmarks = this._getMinimapLandmarks(size);
+    for (const item of landmarks) {
+      const isHovered = this.hoveredLandmark?.id === item.id;
+      if (isHovered) {
+        ctx.fillStyle = 'rgba(255, 224, 120, 0.45)';
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, item.radius + 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = item.color;
+      ctx.strokeStyle = isHovered ? '#fff6cc' : '#2f2014';
+      ctx.lineWidth = isHovered ? 5 : 4;
       ctx.beginPath();
-      ctx.arc(m.x, m.y, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Exit Giant Tree landmark
-    if (bp?.exitTree) {
-      const t = bp.exitTree;
-      const r = t.renderRect || {
-        x: t.tileX * tileSize,
-        y: t.tileY * tileSize,
-        w: (t.footprint?.w ?? 4) * tileSize,
-        h: (t.footprint?.h ?? 7) * tileSize,
-      };
-      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h * 0.72, worldW, worldH, size);
-      ctx.fillStyle = '#7ad4cf';
-      ctx.strokeStyle = '#2f2014';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, 10, 0, Math.PI * 2);
+      ctx.arc(item.x, item.y, isHovered ? item.radius + 2 : item.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }

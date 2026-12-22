@@ -5,6 +5,7 @@ import {
   computeNearCharacterAnchor,
   computeResponsiveZoom,
   evaluateBuildingClick,
+  findMinimapLandmarkAt,
   formatDialogueLines,
   isInteractKeyCode,
   isPointerOverUI,
@@ -108,4 +109,14 @@ test('isInteractKeyCode accepts E, Enter, NumpadEnter, and Space only', () => {
   assert.equal(isInteractKeyCode('Space'), true);
   assert.equal(isInteractKeyCode('KeyW'), false);
   assert.equal(isInteractKeyCode('Escape'), false);
+});
+
+test('findMinimapLandmarkAt returns closest landmark within hit radius and null outside', () => {
+  const landmarks = [
+    { id: 'education', label: 'Academy · Education', kind: 'building', x: 30, y: 60 },
+    { id: 'projects', label: 'Workshop · Projects', kind: 'building', x: 220, y: 50 },
+  ];
+  assert.equal(findMinimapLandmarkAt(36, 65, landmarks, 22)?.id, 'education');
+  assert.equal(findMinimapLandmarkAt(218, 45, landmarks, 22)?.id, 'projects');
+  assert.equal(findMinimapLandmarkAt(120, 180, landmarks, 22), null);
 });

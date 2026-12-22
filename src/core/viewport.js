@@ -332,6 +332,24 @@ export function worldToMinimap(x, y, worldW = 3480, worldH = 3480, mapSize = 176
 }
 
 /**
+ * Finds the closest minimap landmark within `hitRadius` px of canvas coordinate `(px, py)`.
+ */
+export function findMinimapLandmarkAt(px, py, landmarks = [], hitRadius = 18) {
+  if (!Array.isArray(landmarks) || landmarks.length === 0) return null;
+  let best = null;
+  let bestDist = hitRadius;
+  for (const item of landmarks) {
+    if (!item || !Number.isFinite(item.x) || !Number.isFinite(item.y)) continue;
+    const d = Math.hypot(px - item.x, py - item.y);
+    if (d <= bestDist) {
+      bestDist = d;
+      best = item;
+    }
+  }
+  return best;
+}
+
+/**
  * Returns true for keyboard codes bound to village interaction (Talk / Enter / Exit / advance dialogue).
  */
 export function isInteractKeyCode(code) {

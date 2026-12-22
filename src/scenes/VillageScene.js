@@ -69,6 +69,7 @@ export class VillageScene extends Phaser.Scene {
     this.events.on('hud:talk', this._handleTalkAction, this);
     this.events.on('hud:enterBuilding', this._handleEnterBuildingAction, this);
     this.events.on('hud:exitTree', this._handleExitTreeAction, this);
+    this.events.on('hud:minimapLandmarkClick', this._handleMinimapLandmarkClick, this);
     this.events.on('hud:joystick', (vec) => {
       this.joystickVector = vec || { x: 0, y: 0 };
     });
@@ -84,6 +85,7 @@ export class VillageScene extends Phaser.Scene {
       this.events.off('hud:talk', this._handleTalkAction, this);
       this.events.off('hud:enterBuilding', this._handleEnterBuildingAction, this);
       this.events.off('hud:exitTree', this._handleExitTreeAction, this);
+      this.events.off('hud:minimapLandmarkClick', this._handleMinimapLandmarkClick, this);
       this.shadowSystem?.destroy();
     });
 
@@ -585,6 +587,53 @@ export class VillageScene extends Phaser.Scene {
       this.game.events.emit('hud:autoWalkState', false);
       this._openPortfolioBuilding(building.id);
     });
+  }
+
+  _handleMinimapLandmarkClick({ id, kind } = {}) {
+    if (this._isUiPaused()) return;
+    if (kind === 'building') {
+      const building = this.blueprint.buildings?.find((b) => b.id === id);
+      if (building) this._handleBuildingClick(building);
+      return;
+    }
+
+    if (kind === 'exit' && this.blueprint.exitTree?.triggerTiles?.length) {
+      const playerTile = worldToTile(this.playerSprite.x, this.playerSprite.y - 12, this.tileSize);
+      let closest = this.blueprint.exitTree.triggerTiles[0];
+      let bestDist = Infinity;
+      for (const t of this.blueprint.exitTree.triggerTiles) {
+        const d = Math.hypot(t.tileX - playerTile.tileX, t.tileY - playerTile.tileY);
+        if (d < bestDist) {
+          bestDist = d;
+          closest = t;
+        }
+      }
+      const check = evaluateBuildingClick(
+        playerTile,
+        { label: 'Giant Tree', entranceTile: closest },
+        20,
+      );
+      if (!check.allowed) {
+        this.audioManager?.playSfx('typewriter');
+        this.uiHooks.showToast?.(check.message);
+        return;
+      }
+      this.audioManager?.playSfx('buildingClick');
+      if (playerTile.tileX === closest.tileX && playerTile.tileY === closest.tileY) {
+        this._handleExitTreeAction();
+        return;
+      }
+      const path = findPath(this.walkableGrid, playerTile, closest);
+      if (path.length === 0) {
+        this.uiHooks.showToast?.('Cannot find a clear path to Giant Tree.');
+        return;
+      }
+      this.game.events.emit('hud:autoWalkState', true);
+      this.player.setAutoWalkPath(path, () => {
+        this.game.events.emit('hud:autoWalkState', false);
+        this._handleExitTreeAction();
+      });
+    }
   }
 
   _openPortfolioBuilding(sectionId) {
