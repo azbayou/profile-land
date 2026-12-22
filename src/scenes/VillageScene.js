@@ -469,9 +469,7 @@ export class VillageScene extends Phaser.Scene {
   _renderPlayer() {
     const TARGET_PLAYER_HEIGHT = 112;
     const targetPlayerHeight =
-      this.selectedCharacterKey === 'player_2'
-        ? Math.round(TARGET_PLAYER_HEIGHT * 0.75)
-        : TARGET_PLAYER_HEIGHT;
+      this.selectedCharacterKey === 'player_2' ? 97 : TARGET_PLAYER_HEIGHT;
     const spawn = tileToWorldCenter(
       this.blueprint.playerSpawn.tileX,
       this.blueprint.playerSpawn.tileY,
