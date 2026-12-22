@@ -332,6 +332,13 @@ export function worldToMinimap(x, y, worldW = 3480, worldH = 3480, mapSize = 176
 }
 
 /**
+ * Returns true for keyboard codes bound to village interaction (Talk / Enter / Exit / advance dialogue).
+ */
+export function isInteractKeyCode(code) {
+  return code === 'KeyE' || code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
+}
+
+/**
  * Isolates world clicks when the user interacts with HTML overlay controls.
  */
 export function isPointerOverUI(target) {

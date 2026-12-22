@@ -43,7 +43,7 @@ export class DialogueBox {
     footer.className = 'rpg-dialogue-footer';
     const hint = document.createElement('span');
     hint.className = 'rpg-dialogue-hint';
-    hint.textContent = 'Tap or press Space ▸';
+    hint.textContent = 'Tap / E / Enter / Space ▸';
     footer.appendChild(hint);
 
     card.append(header, textEl, footer);
@@ -53,7 +53,7 @@ export class DialogueBox {
     });
 
     this.onKeyDown = (e) => {
-      if (e.code === 'Space' || e.code === 'Enter') {
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyE') {
         e.preventDefault();
         this.advance();
       } else if (e.code === 'Escape') {
@@ -77,7 +77,9 @@ export class DialogueBox {
     this.isTyping = true;
     this.textEl.textContent = '';
     this.hintEl.textContent =
-      this.lineIdx < this.lines.length - 1 ? 'Tap / Space for next ▸' : 'Tap / Space to close';
+      this.lineIdx < this.lines.length - 1
+        ? 'Tap / E / Enter / Space ▸'
+        : 'Tap / E / Enter / Space to close';
 
     this.timer = setInterval(() => {
       this.charIdx += 1;

@@ -6,6 +6,7 @@ import {
   computeResponsiveZoom,
   evaluateBuildingClick,
   formatDialogueLines,
+  isInteractKeyCode,
   isPointerOverUI,
   sanitizePlayerName,
   worldToMinimap,
@@ -98,4 +99,13 @@ test('computeFrondCurtainLayout builds 12 outward-sweeping staggered fronds on d
       assert.ok(f.endScale > f.startScale, `${f.textureKey} must zoom forward while opening`);
     }
   }
+});
+
+test('isInteractKeyCode accepts E, Enter, NumpadEnter, and Space only', () => {
+  assert.equal(isInteractKeyCode('KeyE'), true);
+  assert.equal(isInteractKeyCode('Enter'), true);
+  assert.equal(isInteractKeyCode('NumpadEnter'), true);
+  assert.equal(isInteractKeyCode('Space'), true);
+  assert.equal(isInteractKeyCode('KeyW'), false);
+  assert.equal(isInteractKeyCode('Escape'), false);
 });

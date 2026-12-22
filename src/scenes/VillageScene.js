@@ -508,15 +508,26 @@ export class VillageScene extends Phaser.Scene {
       s: Phaser.Input.Keyboard.KeyCodes.S,
       d: Phaser.Input.Keyboard.KeyCodes.D,
       e: Phaser.Input.Keyboard.KeyCodes.E,
+      enter: Phaser.Input.Keyboard.KeyCodes.ENTER,
       space: Phaser.Input.Keyboard.KeyCodes.SPACE,
       esc: Phaser.Input.Keyboard.KeyCodes.ESC,
     });
 
-    this.keys.e.on('down', () => this._handleInteractKey());
-    this.keys.space.on('down', () => {
-      if (this.uiHooks.isDialogueOpen?.()) return;
+    const onInteractKeyDown = (event) => {
+      const tag = event?.originalEvent?.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || event?.originalEvent?.target?.isContentEditable) {
+        return;
+      }
+      if (this._isUiPaused()) return;
+      if (this._lastDialogueClosedAt && performance.now() - this._lastDialogueClosedAt < 180) {
+        return;
+      }
       this._handleInteractKey();
-    });
+    };
+
+    this.keys.e.on('down', onInteractKeyDown);
+    this.keys.enter.on('down', onInteractKeyDown);
+    this.keys.space.on('down', onInteractKeyDown);
     this.keys.esc.on('down', () => {
       this.uiHooks.closeAllModals?.();
     });
@@ -614,6 +625,7 @@ export class VillageScene extends Phaser.Scene {
       ...script,
       lines: formatDialogueLines(script.lines, this.playerName),
       onClose: () => {
+        this._lastDialogueClosedAt = performance.now();
         if (this.activeNpc) {
           this.activeNpc.controller.setTalking(false);
           this.activeNpc = null;
