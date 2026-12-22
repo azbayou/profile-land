@@ -192,16 +192,16 @@ test('bottom forest rows 24..28 are fully blocked and populated with tree/rock p
 
 test('pickRandomSpiritPositions keeps non-water spirits clear of all assets, guards, monsters, and bottom forest', () => {
   const spirits = blueprint.ambientCreatures.filter((c) => c.type === 'spirit');
-  const positions = pickRandomSpiritPositions(spirits, blueprint, (() => {
-    let s = 12345;
+  const makeRng = (seed) => {
+    let s = seed;
     return () => {
       s = (s * 1664525 + 1013904223) % 4294967296;
       return s / 4294967296;
     };
-  })());
+  };
 
-  const rectContains = (x, y, r, pad = 0) =>
-    x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
+  const rectsOverlap = (a, b) =>
+    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
   const rects = [
     ...blueprint.buildings.map((b) => ({ id: b.id, r: b.renderRect })),
@@ -209,26 +209,30 @@ test('pickRandomSpiritPositions keeps non-water spirits clear of all assets, gua
     { id: 'exitTree', r: blueprint.exitTree.renderRect },
   ];
 
-  for (let i = 0; i < spirits.length; i += 1) {
-    const s = spirits[i];
-    if (s.spriteKey === 'spirit_water') continue;
-    const p = positions[i];
-    assert.ok(p.y < 24 * blueprint.meta.tileSize, `spirit ${s.id} entered bottom forest: y=${p.y}`);
-    for (const item of rects) {
-      if (!item.r) continue;
-      assert.ok(
-        !rectContains(p.x, p.y, item.r, 10),
-        `spirit ${s.id} at (${p.x},${p.y}) overlaps asset ${item.id}`,
-      );
-    }
-    for (const g of blueprint.npcs.filter((n) => n.role === 'guard' && n.worldPos)) {
-      const d = Math.hypot(p.x - g.worldPos.x, p.y - g.worldPos.y);
-      assert.ok(d >= 100, `spirit ${s.id} too close to guard ${g.id}: ${d.toFixed(1)}px`);
-    }
-    for (const m of blueprint.ambientCreatures.filter((c) => c.type === 'monster')) {
-      const mp = tileToWorldCenter(m.tileX, m.tileY, blueprint.meta.tileSize);
-      const d = Math.hypot(p.x - mp.x, p.y - mp.y);
-      assert.ok(d >= 160, `spirit ${s.id} too close to monster ${m.id}: ${d.toFixed(1)}px`);
+  for (const seed of [1, 42, 777, 12345, 99999]) {
+    const positions = pickRandomSpiritPositions(spirits, blueprint, makeRng(seed));
+    for (let i = 0; i < spirits.length; i += 1) {
+      const s = spirits[i];
+      if (s.spriteKey === 'spirit_water') continue;
+      const p = positions[i];
+      assert.ok(p.y < 24 * blueprint.meta.tileSize, `seed=${seed} spirit ${s.id} entered bottom forest: y=${p.y}`);
+      const visualBox = { x: p.x - 30, y: p.y - 64, w: 60, h: 64 };
+      for (const item of rects) {
+        if (!item.r) continue;
+        assert.ok(
+          !rectsOverlap(visualBox, item.r),
+          `seed=${seed} spirit ${s.id} visual box at (${p.x},${p.y}) overlaps asset ${item.id}`,
+        );
+      }
+      for (const g of blueprint.npcs.filter((n) => n.role === 'guard' && n.worldPos)) {
+        const d = Math.hypot(p.x - g.worldPos.x, p.y - g.worldPos.y);
+        assert.ok(d >= 100, `seed=${seed} spirit ${s.id} too close to guard ${g.id}: ${d.toFixed(1)}px`);
+      }
+      for (const m of blueprint.ambientCreatures.filter((c) => c.type === 'monster')) {
+        const mp = tileToWorldCenter(m.tileX, m.tileY, blueprint.meta.tileSize);
+        const d = Math.hypot(p.x - mp.x, p.y - mp.y);
+        assert.ok(d >= 160, `seed=${seed} spirit ${s.id} too close to monster ${m.id}: ${d.toFixed(1)}px`);
+      }
     }
   }
 });

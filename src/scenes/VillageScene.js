@@ -167,8 +167,10 @@ export class VillageScene extends Phaser.Scene {
         flatImg.setDepth(5);
       } else {
         const tallImg = this._placeRectSprite(prop.spriteKey, rect, 1);
-        tallImg.setDepth(tallImg.y);
-        this.shadowSystem.attachShadow(tallImg, 10);
+        tallImg.setDepth(tallImg.y + (prop.depthOffset || 0));
+        if (!prop.noShadow && prop.spriteKey !== 'prop_well') {
+          this.shadowSystem.attachShadow(tallImg, 10);
+        }
 
         if (prop.dialogueId) {
           const talkName = prop.talkName || prop.id;

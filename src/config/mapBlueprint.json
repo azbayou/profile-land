@@ -4446,6 +4446,26 @@
         "w": 159,
         "h": 165
       }
+    },
+    {
+      "id": "well_south_pine_overlay",
+      "tileX": 6,
+      "tileY": 17,
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "spriteKey": "prop_pine_well_overlay",
+      "solid": false,
+      "flat": false,
+      "noShadow": true,
+      "depthOffset": 100,
+      "renderRect": {
+        "x": 758,
+        "y": 2064,
+        "w": 128,
+        "h": 160
+      }
     }
   ],
   "npcs": [

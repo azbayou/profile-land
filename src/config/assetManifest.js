@@ -43,6 +43,7 @@ export const ASSET_MANIFEST = {
   prop_tree_apple: { type: 'image', path: './assets/props/tree-apple.webp' },
   prop_rock_1: { type: 'image', path: './assets/props/rock-1.webp' },
   prop_rock_2: { type: 'image', path: './assets/props/rock-2.webp' },
+  prop_pine_well_overlay: { type: 'image', path: './assets/props/pine-well-overlay.webp' },
 
   // Playable Characters (custom .webp sprites; both support 4-dir front/back/left/right + select portrait)
   player_1: { type: 'image', path: './assets/characters/player-1.webp' },

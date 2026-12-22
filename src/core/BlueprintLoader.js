@@ -249,16 +249,16 @@ export const LAKE_CENTERS = [
   { x: 180, y: 3060 },
 ];
 
-function isPointInsideRect(x, y, r, padding = 0) {
+function isPointInsideRect(x, y, r, padX = 0, padTop = 0, padBottom = 0) {
   return (
-    x >= r.x - padding &&
-    x <= r.x + r.w + padding &&
-    y >= r.y - padding &&
-    y <= r.y + r.h + padding
+    x >= r.x - padX &&
+    x <= r.x + r.w + padX &&
+    y >= r.y - padTop &&
+    y <= r.y + r.h + padBottom
   );
 }
 
-function isBlockedByWorldAsset(x, y, blueprint, padding = 34) {
+function isBlockedByWorldAsset(x, y, blueprint, padX = 38, padTop = 18, padBottom = 76) {
   const tileSize = blueprint?.meta?.tileSize ?? 120;
 
   for (const b of blueprint?.buildings ?? []) {
@@ -268,7 +268,7 @@ function isBlockedByWorldAsset(x, y, blueprint, padding = 34) {
       w: (b.footprint?.w ?? 3) * tileSize,
       h: (b.footprint?.h ?? 3) * tileSize,
     };
-    if (isPointInsideRect(x, y, r, padding)) return true;
+    if (isPointInsideRect(x, y, r, padX, padTop, padBottom)) return true;
   }
 
   for (const p of blueprint?.props ?? []) {
@@ -278,7 +278,7 @@ function isBlockedByWorldAsset(x, y, blueprint, padding = 34) {
       w: (p.footprint?.w ?? 1) * tileSize,
       h: (p.footprint?.h ?? 1) * tileSize,
     };
-    if (isPointInsideRect(x, y, r, padding)) return true;
+    if (isPointInsideRect(x, y, r, padX, padTop, padBottom)) return true;
   }
 
   if (blueprint?.exitTree) {
@@ -289,7 +289,7 @@ function isBlockedByWorldAsset(x, y, blueprint, padding = 34) {
       w: (t.footprint?.w ?? 4) * tileSize,
       h: (t.footprint?.h ?? 7) * tileSize,
     };
-    if (isPointInsideRect(x, y, r, padding)) return true;
+    if (isPointInsideRect(x, y, r, padX, padTop, padBottom)) return true;
   }
 
   for (const npc of blueprint?.npcs ?? []) {
@@ -359,7 +359,7 @@ export function pickRandomSpiritPositions(spirits, blueprint, rng = Math.random)
     for (let x = 0; x < row.length; x += 1) {
       if (row[x] === 0 && !excluded.has(`${x},${y}`)) {
         const center = tileToWorldCenter(x, y, tileSize);
-        if (!isBlockedByWorldAsset(center.x, center.y, blueprint, 34)) {
+        if (!isBlockedByWorldAsset(center.x, center.y, blueprint)) {
           openTiles.push({ tileX: x, tileY: y, ...center });
         }
       }
@@ -383,7 +383,7 @@ export function pickRandomSpiritPositions(spirits, blueprint, rng = Math.random)
         }
         const jx = clamp(Math.round(tile.x + (rng() * 40 - 20)), 60, worldW - 60);
         const jy = clamp(Math.round(tile.y + (rng() * 40 - 20)), 60, worldH - 60);
-        if (!isBlockedByWorldAsset(jx, jy, blueprint, 34)) {
+        if (!isBlockedByWorldAsset(jx, jy, blueprint)) {
           chosen = { x: jx, y: jy };
         } else {
           chosen = { x: tile.x, y: tile.y };
