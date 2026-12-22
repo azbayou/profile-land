@@ -11,6 +11,7 @@ import {
   findMinimapLandmarkAt,
   findNearbyBuilding,
   formatBuildingButtonLabel,
+  formatBuildingSignpostLabel,
   formatDialogueLines,
   isInteractKeyCode,
   isNearExitTree,
@@ -150,6 +151,15 @@ test('isSwayingTreePropKey matches only tree props and well pine overlay', () =>
   assert.equal(isSwayingTreePropKey('prop_well'), false);
   assert.equal(isSwayingTreePropKey('prop_farm_rice'), false);
   assert.equal(isSwayingTreePropKey('building_education'), false);
+});
+
+test('formatBuildingSignpostLabel formats building IDs into medieval signpost titles', () => {
+  assert.equal(formatBuildingSignpostLabel({ id: 'education', label: 'Education' }), 'Academy · Education');
+  assert.equal(formatBuildingSignpostLabel({ id: 'experience', label: 'Experience' }), 'Townhall · Experience');
+  assert.equal(formatBuildingSignpostLabel({ id: 'projects', label: 'Projects' }), 'Workshop · Projects');
+  assert.equal(formatBuildingSignpostLabel({ id: 'contact', label: 'Contact' }), 'Watchtower · Contact');
+  assert.equal(formatBuildingSignpostLabel({ id: 'custom', label: 'Guild' }), 'Guild');
+  assert.equal(formatBuildingSignpostLabel(null), '');
 });
 
 test('formatBuildingButtonLabel maps building IDs to full names with clean fallback', () => {

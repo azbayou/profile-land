@@ -385,6 +385,21 @@ const BUILDING_BUTTON_LABELS = {
   contact: 'Watchtower Contact',
 };
 
+const BUILDING_SIGNPOST_LABELS = {
+  education: 'Academy · Education',
+  experience: 'Townhall · Experience',
+  projects: 'Workshop · Projects',
+  contact: 'Watchtower · Contact',
+};
+
+/**
+ * Formats the medieval overhead signpost label for a main portfolio building.
+ */
+export function formatBuildingSignpostLabel(building) {
+  if (!building) return '';
+  return BUILDING_SIGNPOST_LABELS[building.id] || building.label || '';
+}
+
 /**
  * Formats the contextual proximity button label for a main portfolio building.
  */

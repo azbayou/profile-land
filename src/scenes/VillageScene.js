@@ -14,6 +14,7 @@ import {
   evaluateBuildingClick,
   findNearbyBuilding,
   formatBuildingButtonLabel,
+  formatBuildingSignpostLabel,
   formatDialogueLines,
   isNearExitTree,
   isPointerOverUI,
@@ -297,6 +298,75 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
+  _createMedievalSignpost(x, y, label, depth) {
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: 'Georgia, Cambria, "Times New Roman", serif',
+        fontSize: '14.5px',
+        fontStyle: 'bold',
+        color: '#382212',
+        resolution: 2,
+      })
+      .setOrigin(0.5);
+
+    const w = Math.ceil(text.width) + 38;
+    const h = Math.ceil(text.height) + 18;
+    const x0 = -w / 2;
+    const y0 = -h / 2;
+
+    const gfx = this.add.graphics();
+    // 1. Soft warm drop shadow
+    gfx.fillStyle(0x24160a, 0.36);
+    gfx.fillRoundedRect(x0, y0 + 3, w, h, 4);
+
+    // 2. Outer dark-ink outline & weathered bronze/wood rail
+    gfx.fillStyle(0x75583a, 1);
+    gfx.lineStyle(3, 0x281a0f, 1);
+    gfx.fillRoundedRect(x0, y0, w, h, 4);
+    gfx.strokeRoundedRect(x0, y0, w, h, 4);
+
+    // 3. Two-tone aged cream parchment interior & fine inner double-rail line
+    gfx.fillStyle(0xfaf0d6, 1);
+    gfx.fillRoundedRect(x0 + 3.5, y0 + 3.5, w - 7, h - 7, 2);
+    gfx.fillStyle(0xefe0be, 1);
+    gfx.fillRect(x0 + 3.5, 0, w - 7, h / 2 - 3.5);
+    gfx.lineStyle(1, 0x6b4f34, 0.68);
+    gfx.strokeRoundedRect(x0 + 6, y0 + 6, w - 12, h - 12, 2);
+
+    // 4. Four small bronze corner rivet plates
+    const corners = [
+      [x0 + 2, y0 + 2],
+      [x0 + w - 10, y0 + 2],
+      [x0 + 2, y0 + h - 10],
+      [x0 + w - 10, y0 + h - 10],
+    ];
+    for (const [cx, cy] of corners) {
+      gfx.fillStyle(0x8c7656, 1);
+      gfx.lineStyle(1, 0x281a0f, 1);
+      gfx.fillRect(cx, cy, 8, 8);
+      gfx.strokeRect(cx, cy, 8, 8);
+      gfx.fillStyle(0x3d3126, 1);
+      gfx.fillCircle(cx + 4, cy + 4, 1.4);
+    }
+
+    // 5. Small botanical ivy leaf sprigs at TL and BR corners
+    const drawSprig = (sx, sy, dir) => {
+      gfx.lineStyle(1.5, 0x3b5323, 1);
+      gfx.lineBetween(sx, sy + 2, sx + dir * 11, sy - 3);
+      gfx.fillStyle(0x7fa352, 1);
+      gfx.lineStyle(1, 0x261a10, 1);
+      gfx.fillEllipse(sx + dir * 5, sy - 2, 9, 5);
+      gfx.strokeEllipse(sx + dir * 5, sy - 2, 9, 5);
+      gfx.fillStyle(0x5f803c, 1);
+      gfx.fillEllipse(sx + dir * 10, sy - 0.5, 7.5, 4.5);
+      gfx.strokeEllipse(sx + dir * 10, sy - 0.5, 7.5, 4.5);
+    };
+    drawSprig(x0 + 8, y0 + 1, 1);
+    drawSprig(x0 + w - 8, y0 + h - 1, -1);
+
+    return this.add.container(x, y, [gfx, text]).setDepth(depth);
+  }
+
   _renderBuildings() {
     for (const b of this.blueprint.buildings || []) {
       const rect = b.renderRect || {
@@ -311,29 +381,13 @@ export class VillageScene extends Phaser.Scene {
       sprite.setInteractive({ useHandCursor: true });
       this.shadowSystem.attachShadow(sprite, 10);
 
-      // Subtle floating Garden Story signpost badge above each main building
-      const badge = this.add
-        .text(sprite.x, rect.y + 18, b.label, {
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '15px',
-          fontStyle: 'bold',
-          color: '#2b2d42',
-          backgroundColor: '#fff8e7',
-          padding: { x: 10, y: 4 },
-        })
-        .setOrigin(0.5)
-        .setDepth(sprite.y + 10);
-      badge.setStroke('#2b2d42', 1);
-
-      // Gentle highlight badge box border via graphics behind label
-      const boxGfx = this.add.graphics().setDepth(sprite.y + 9);
-      const bw = badge.width + 8;
-      const bh = badge.height + 6;
-      boxGfx.lineStyle(3, 0x2b2d42, 1);
-      boxGfx.fillStyle(0xfff8e7, 0.96);
-      boxGfx.fillRoundedRect(badge.x - bw / 2, badge.y - bh / 2, bw, bh, 10);
-      boxGfx.strokeRoundedRect(badge.x - bw / 2, badge.y - bh / 2, bw, bh, 10);
-      badge.setBackgroundColor(null);
+      // Medieval parchment & bronze signpost (Option B)
+      const badge = this._createMedievalSignpost(
+        sprite.x,
+        rect.y + 18,
+        formatBuildingSignpostLabel(b),
+        sprite.y + 10,
+      );
 
       sprite.on('pointerdown', (pointer) => {
         if (isPointerOverUI(pointer?.event?.target)) return;
@@ -369,19 +423,14 @@ export class VillageScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    // Subtle exit plaque near trunk base
+    // Medieval parchment & bronze exit plaque near trunk base (Option B)
     const labelY = rect.y + rect.h - 46;
-    this.exitBadge = this.add
-      .text(this.exitTreeSprite.x, labelY, 'Exit ↑ bay.is-a.dev', {
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '14px',
-        fontStyle: 'bold',
-        color: '#2b2d42',
-        backgroundColor: '#a8e6cf',
-        padding: { x: 10, y: 4 },
-      })
-      .setOrigin(0.5)
-      .setDepth(this.exitTreeSprite.y + 12);
+    this.exitBadge = this._createMedievalSignpost(
+      this.exitTreeSprite.x,
+      labelY,
+      'Exit ↑ bay.is-a.dev',
+      this.exitTreeSprite.y + 12,
+    );
   }
 
   _renderAmbientCreatures() {
