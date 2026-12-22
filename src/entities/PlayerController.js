@@ -63,6 +63,7 @@ export class PlayerController {
     this.climbStartY = 0;
     this.climbTargetY = 0;
     this.climbProgress = 0;
+    this.climbDepth = null;
     this.onClimbComplete = null;
 
     this._playAnim('idle', this.facing);
@@ -91,16 +92,20 @@ export class PlayerController {
     return this.waypoints.length > 0;
   }
 
-  startClimbExit(targetX, targetY, onComplete = null) {
+  startClimbExit(targetX, targetY, onComplete = null, climbDepth = null) {
     this.cancelAutoWalk(false);
     this.climbing = true;
     this.sprite.x = targetX;
     this.climbStartY = this.sprite.y;
     this.climbTargetY = targetY;
     this.climbProgress = 0;
+    this.climbDepth = Number.isFinite(climbDepth) ? climbDepth : null;
     this.onClimbComplete = onComplete;
     this.facing = 'climb';
     this._playAnim('walk', 'climb');
+    if (this.climbDepth !== null) {
+      this.sprite.setDepth?.(this.climbDepth);
+    }
   }
 
   _canWalkAt(x, y) {
@@ -216,7 +221,7 @@ export class PlayerController {
       const totalDist = Math.max(1, this.climbStartY - this.climbTargetY);
       this.climbProgress = Math.max(0, Math.min(1, (this.climbStartY - this.sprite.y) / totalDist));
       this._applySingleFrameMotion(dtSeconds, false, true);
-      this.sprite.setDepth?.(this.sprite.y);
+      this.sprite.setDepth?.(this.climbDepth !== null ? this.climbDepth : this.sprite.y);
       this.shadowSystem?.syncShadow(this.sprite, this.climbProgress);
 
       if (this.sprite.y <= this.climbTargetY) {

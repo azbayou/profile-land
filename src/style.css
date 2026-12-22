@@ -116,6 +116,25 @@ body {
   background: linear-gradient(180deg, #b8cf88, #8ea85c);
 }
 
+/* Bottom-right compact zoom controls */
+.hud-zoom-controls {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 26;
+}
+
+.hud-zoom-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 20px;
+  line-height: 1;
+}
+
 /* Collapsible Top-Right Minimap */
 .hud-minimap-panel {
   position: absolute;

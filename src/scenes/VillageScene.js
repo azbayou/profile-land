@@ -8,6 +8,7 @@ import {
 import { findPath } from '../core/GridPathfinder.js';
 import { ShadowSystem } from '../core/ShadowSystem.js';
 import {
+  clampCameraZoom,
   computeResponsiveZoom,
   computeTreeSwayConfig,
   evaluateBuildingClick,
@@ -77,12 +78,20 @@ export class VillageScene extends Phaser.Scene {
     this.events.on('hud:enterBuilding', this._handleEnterBuildingAction, this);
     this.events.on('hud:exitTree', this._handleExitTreeAction, this);
     this.events.on('hud:minimapLandmarkClick', this._handleMinimapLandmarkClick, this);
+    this.events.on('hud:zoomStep', this._handleZoomStep, this);
     this.events.on('hud:joystick', (vec) => {
       this.joystickVector = vec || { x: 0, y: 0 };
     });
 
     this.onResize = (gameSize) => {
-      this.cameras.main.setZoom(computeResponsiveZoom(gameSize.width, gameSize.height));
+      this.targetZoom = clampCameraZoom(
+        this.targetZoom || computeResponsiveZoom(gameSize.width, gameSize.height),
+        gameSize.width,
+        gameSize.height,
+        this.worldW,
+        this.worldH,
+      );
+      this.cameras.main.setZoom(this.targetZoom);
     };
     this.scale.on('resize', this.onResize);
 
@@ -93,6 +102,11 @@ export class VillageScene extends Phaser.Scene {
       this.events.off('hud:enterBuilding', this._handleEnterBuildingAction, this);
       this.events.off('hud:exitTree', this._handleExitTreeAction, this);
       this.events.off('hud:minimapLandmarkClick', this._handleMinimapLandmarkClick, this);
+      this.events.off('hud:zoomStep', this._handleZoomStep, this);
+      if (this._onZoomKeyDown) {
+        window.removeEventListener('keydown', this._onZoomKeyDown);
+        this._onZoomKeyDown = null;
+      }
       this.shadowSystem?.destroy();
     });
 
@@ -550,8 +564,43 @@ export class VillageScene extends Phaser.Scene {
   _setupCamera() {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, this.worldW, this.worldH);
-    cam.setZoom(computeResponsiveZoom(this.scale.width, this.scale.height));
+    this.targetZoom = clampCameraZoom(
+      computeResponsiveZoom(this.scale.width, this.scale.height),
+      this.scale.width,
+      this.scale.height,
+      this.worldW,
+      this.worldH,
+    );
+    cam.setZoom(this.targetZoom);
     cam.startFollow(this.playerSprite, true, 0.12, 0.12);
+    this.input.addPointer(1);
+    this._pinchPrevDist = null;
+  }
+
+  _adjustZoom(delta) {
+    const base = this.targetZoom ?? this.cameras.main.zoom;
+    this.targetZoom = clampCameraZoom(
+      base + delta,
+      this.scale.width,
+      this.scale.height,
+      this.worldW,
+      this.worldH,
+    );
+  }
+
+  _resetZoom() {
+    this.targetZoom = clampCameraZoom(
+      computeResponsiveZoom(this.scale.width, this.scale.height),
+      this.scale.width,
+      this.scale.height,
+      this.worldW,
+      this.worldH,
+    );
+  }
+
+  _handleZoomStep(delta) {
+    if (delta === 0) this._resetZoom();
+    else this._adjustZoom(delta);
   }
 
   _setupInput() {
@@ -585,6 +634,25 @@ export class VillageScene extends Phaser.Scene {
     this.keys.esc.on('down', () => {
       this.uiHooks.closeAllModals?.();
     });
+
+    this.input.on('wheel', (pointer, _objs, _dx, deltaY) => {
+      if (this._isUiPaused() || isPointerOverUI(pointer?.event?.target) || !deltaY) return;
+      this._adjustZoom(deltaY > 0 ? -0.12 : 0.12);
+    });
+
+    this._onZoomKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
+      if (this._isUiPaused()) return;
+      if (e.key === '+' || e.key === '=') {
+        this._adjustZoom(0.14);
+      } else if (e.key === '-' || e.key === '_') {
+        this._adjustZoom(-0.14);
+      } else if (e.key === '0') {
+        this._resetZoom();
+      }
+    };
+    window.addEventListener('keydown', this._onZoomKeyDown);
   }
 
   _isUiPaused() {
@@ -751,13 +819,19 @@ export class VillageScene extends Phaser.Scene {
     const targetX = rect ? rect.x + rect.w / 2 : this.exitTreeSprite.x;
     const targetY = this.playerSprite.y - (tree.climbDistancePx || 520);
 
+    const climbDepth = Math.max(this.exitTreeSprite?.depth || 0, this.exitBadge?.depth || 0) + 20;
     this.playerNameLabel?.setVisible(false);
-    this.player.startClimbExit(targetX, targetY, () => {
-      this.cameras.main.fadeOut(700, 43, 45, 66);
-      this.cameras.main.once('camerafadeoutcomplete', () => {
-        window.location.href = SOCIAL_LINKS.portfolio;
-      });
-    });
+    this.player.startClimbExit(
+      targetX,
+      targetY,
+      () => {
+        this.cameras.main.fadeOut(700, 43, 45, 66);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          window.location.href = SOCIAL_LINKS.portfolio;
+        });
+      },
+      climbDepth,
+    );
   }
 
   _readInputVector() {
@@ -776,6 +850,42 @@ export class VillageScene extends Phaser.Scene {
     const dt = Math.min(0.05, delta / 1000);
     const paused = this._isUiPaused();
     const input = paused ? { x: 0, y: 0 } : this._readInputVector();
+
+    // Multi-touch pinch zoom on touch devices
+    const p1 = this.input?.pointer1;
+    const p2 = this.input?.pointer2;
+    if (
+      !paused &&
+      p1?.isDown &&
+      p2?.isDown &&
+      !isPointerOverUI(p1.event?.target) &&
+      !isPointerOverUI(p2.event?.target)
+    ) {
+      const dist = Phaser.Math.Distance.Between(p1.x, p1.y, p2.x, p2.y);
+      if (this._pinchPrevDist && dist > 10) {
+        const ratio = dist / this._pinchPrevDist;
+        this.targetZoom = clampCameraZoom(
+          (this.targetZoom ?? this.cameras.main.zoom) * ratio,
+          this.scale.width,
+          this.scale.height,
+          this.worldW,
+          this.worldH,
+        );
+      }
+      this._pinchPrevDist = dist;
+    } else {
+      this._pinchPrevDist = null;
+    }
+
+    // Smooth camera zoom interpolation
+    const zoomCam = this.cameras.main;
+    if (Number.isFinite(this.targetZoom)) {
+      if (Math.abs(zoomCam.zoom - this.targetZoom) > 0.002) {
+        zoomCam.setZoom(Phaser.Math.Linear(zoomCam.zoom, this.targetZoom, Math.min(1, dt * 12)));
+      } else if (zoomCam.zoom !== this.targetZoom) {
+        zoomCam.setZoom(this.targetZoom);
+      }
+    }
 
     this.player?.update(dt, input, paused && !this.isExiting);
     if (this.playerNameLabel && this.playerSprite && !this.isExiting) {

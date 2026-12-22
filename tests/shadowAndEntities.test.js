@@ -382,3 +382,49 @@ test('PlayerController plays directional front-walk spritesheet without wobble a
   assert.equal(sprite.texture.key, 'player_2_left');
   assert.equal(sprite.flipX, false);
 });
+
+test('PlayerController.startClimbExit keeps player depth locked in front of the Giant Tree', () => {
+  const grid = Array.from({ length: 12 }, () => Array(12).fill(0));
+  const depths = [];
+  const sprite = {
+    x: 3100,
+    y: 980,
+    depth: 980,
+    scaleX: 0.22,
+    scaleY: 0.22,
+    frame: { height: 512 },
+    texture: { key: 'player_1' },
+    scene: { textures: { exists: (k) => k === 'player_1' || k === 'player_1_back' } },
+    setDepth(d) {
+      this.depth = d;
+      depths.push(d);
+    },
+    setFlipX() {},
+    setAngle() {},
+    setScale() {},
+    setTexture(k) {
+      this.texture = { key: k };
+    },
+  };
+  const treeDepth = 912;
+  const climbDepth = treeDepth + 32; // in front of tree + exit badge
+  const player = new PlayerController({ sprite, spriteKey: 'player_1', walkableGrid: grid });
+  let finished = false;
+  player.startClimbExit(3226, 440, () => {
+    finished = true;
+  }, climbDepth);
+
+  assert.equal(sprite.depth, climbDepth);
+  for (let i = 0; i < 6; i += 1) {
+    player.update(0.05, { x: 0, y: 0 }, false);
+    assert.ok(sprite.depth > treeDepth, `expected depth ${sprite.depth} > treeDepth ${treeDepth}`);
+    assert.equal(sprite.depth, climbDepth);
+  }
+  // Finish climbing all the way past targetY
+  for (let i = 0; i < 100 && !finished; i += 1) {
+    player.update(0.05, { x: 0, y: 0 }, false);
+  }
+  assert.equal(finished, true);
+  assert.equal(sprite.depth, climbDepth);
+  assert.ok(depths.every((d) => d === climbDepth));
+});

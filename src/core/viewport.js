@@ -455,6 +455,27 @@ export function isNearExitTree(playerX, playerY, exitTree, tileSize = 120, radiu
 }
 
 /**
+ * Computes safe camera zoom bounds so zooming out never exposes empty space beyond the world map.
+ */
+export function computeZoomBounds(viewportWidth, viewportHeight = 800, worldW = 3480, worldH = 3480) {
+  const vw = Math.max(320, Number(viewportWidth) || 320);
+  const vh = Math.max(320, Number(viewportHeight) || 320);
+  const fitZoom = Math.max(vw / Math.max(1, worldW), vh / Math.max(1, worldH));
+  const minZoom = Number(Math.max(0.55, fitZoom).toFixed(2));
+  const maxZoom = 1.65;
+  return { minZoom, maxZoom };
+}
+
+/**
+ * Clamps camera zoom strictly within safe viewport/world bounds.
+ */
+export function clampCameraZoom(zoom, viewportWidth, viewportHeight = 800, worldW = 3480, worldH = 3480) {
+  const { minZoom, maxZoom } = computeZoomBounds(viewportWidth, viewportHeight, worldW, worldH);
+  const numeric = Number.isFinite(Number(zoom)) ? Number(zoom) : computeResponsiveZoom(viewportWidth, viewportHeight);
+  return Number(Math.max(minZoom, Math.min(maxZoom, numeric)).toFixed(3));
+}
+
+/**
  * Isolates world clicks when the user interacts with HTML overlay controls.
  */
 export function isPointerOverUI(target) {

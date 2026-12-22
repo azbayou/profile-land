@@ -103,6 +103,37 @@ export class HudScene extends Phaser.Scene {
     this.cancelBar.appendChild(this.cancelBtn);
     this.root.appendChild(this.cancelBar);
 
+    // Bottom-right compact zoom controls (+ / −)
+    this.zoomControls = document.createElement('div');
+    this.zoomControls.className = 'hud-zoom-controls rpg-interactive';
+
+    const zoomInBtn = document.createElement('button');
+    zoomInBtn.type = 'button';
+    zoomInBtn.className = 'hud-icon-btn hud-zoom-btn';
+    zoomInBtn.setAttribute('aria-label', 'Zoom in');
+    zoomInBtn.title = 'Zoom in (+)';
+    zoomInBtn.textContent = '+';
+    zoomInBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audioManager?.playSfx('buildingClick');
+      this.scene.get('VillageScene')?.events.emit('hud:zoomStep', 0.15);
+    });
+
+    const zoomOutBtn = document.createElement('button');
+    zoomOutBtn.type = 'button';
+    zoomOutBtn.className = 'hud-icon-btn hud-zoom-btn';
+    zoomOutBtn.setAttribute('aria-label', 'Zoom out');
+    zoomOutBtn.title = 'Zoom out (-)';
+    zoomOutBtn.textContent = '−';
+    zoomOutBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audioManager?.playSfx('buildingClick');
+      this.scene.get('VillageScene')?.events.emit('hud:zoomStep', -0.15);
+    });
+
+    this.zoomControls.append(zoomInBtn, zoomOutBtn);
+    this.root.appendChild(this.zoomControls);
+
     // Mobile virtual joystick (only shown on coarse-pointer / touch viewports)
     this._setupJoystick();
 

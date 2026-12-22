@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  clampCameraZoom,
   computeFrondCurtainLayout,
   computeNearCharacterAnchor,
   computeResponsiveZoom,
   computeTreeSwayConfig,
+  computeZoomBounds,
   evaluateBuildingClick,
   findMinimapLandmarkAt,
   findNearbyBuilding,
@@ -195,4 +197,17 @@ test('isNearExitTree detects player proximity around trigger tiles', () => {
   assert.equal(isNearExitTree(3060, 1020, exitTree, 120), true);
   assert.equal(isNearExitTree(3300, 1140, exitTree, 120), true);
   assert.equal(isNearExitTree(1740, 1980, exitTree, 120), false);
+});
+
+test('computeZoomBounds and clampCameraZoom keep zoom inside safe world/viewport bounds', () => {
+  const desktop = computeZoomBounds(1280, 720, 3480, 3480);
+  assert.ok(desktop.minZoom >= 0.55 && desktop.minZoom < 1.0);
+  assert.equal(desktop.maxZoom, 1.65);
+
+  const wide = computeZoomBounds(2400, 900, 3480, 3480);
+  assert.ok(wide.minZoom >= 2400 / 3480 - 0.01);
+
+  assert.equal(clampCameraZoom(0.1, 1280, 720, 3480, 3480), desktop.minZoom);
+  assert.equal(clampCameraZoom(3.5, 1280, 720, 3480, 3480), desktop.maxZoom);
+  assert.equal(clampCameraZoom(1.15, 1280, 720, 3480, 3480), 1.15);
 });
