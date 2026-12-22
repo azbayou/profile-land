@@ -4,11 +4,13 @@ import {
   computeFrondCurtainLayout,
   computeNearCharacterAnchor,
   computeResponsiveZoom,
+  computeTreeSwayConfig,
   evaluateBuildingClick,
   findMinimapLandmarkAt,
   formatDialogueLines,
   isInteractKeyCode,
   isPointerOverUI,
+  isSwayingTreePropKey,
   sanitizePlayerName,
   worldToMinimap,
 } from '../src/core/viewport.js';
@@ -119,4 +121,28 @@ test('findMinimapLandmarkAt returns closest landmark within hit radius and null 
   assert.equal(findMinimapLandmarkAt(36, 65, landmarks, 22)?.id, 'education');
   assert.equal(findMinimapLandmarkAt(218, 45, landmarks, 22)?.id, 'projects');
   assert.equal(findMinimapLandmarkAt(120, 180, landmarks, 22), null);
+});
+
+test('computeTreeSwayConfig returns subtle bounded angles and staggered delays', () => {
+  const t1 = computeTreeSwayConfig(180, 2900, false);
+  const t2 = computeTreeSwayConfig(1240, 3150, false);
+  const giant = computeTreeSwayConfig(2900, 700, true);
+
+  for (const cfg of [t1, t2]) {
+    assert.ok(cfg.angleDeg >= 1.0 && cfg.angleDeg <= 1.6, `angleDeg=${cfg.angleDeg}`);
+    assert.ok(cfg.durationMs >= 2400 && cfg.durationMs <= 3400, `durationMs=${cfg.durationMs}`);
+    assert.ok(cfg.delayMs >= 0 && cfg.delayMs <= 1500, `delayMs=${cfg.delayMs}`);
+  }
+  assert.notEqual(t1.delayMs, t2.delayMs);
+  assert.ok(giant.angleDeg > 0 && giant.angleDeg < t1.angleDeg, 'giant tree should sway more subtly');
+});
+
+test('isSwayingTreePropKey matches only tree props and well pine overlay', () => {
+  assert.equal(isSwayingTreePropKey('prop_tree_pine_3'), true);
+  assert.equal(isSwayingTreePropKey('prop_tree_sakura'), true);
+  assert.equal(isSwayingTreePropKey('prop_pine_well_overlay'), true);
+  assert.equal(isSwayingTreePropKey('prop_rock_1'), false);
+  assert.equal(isSwayingTreePropKey('prop_well'), false);
+  assert.equal(isSwayingTreePropKey('prop_farm_rice'), false);
+  assert.equal(isSwayingTreePropKey('building_education'), false);
 });

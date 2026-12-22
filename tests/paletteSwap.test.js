@@ -79,3 +79,20 @@ test('male main character registers 256x384 front-walk spritesheet', () => {
   assert.equal(entry?.frameHeight, 384);
   assert.equal('player_2_walk_front' in ASSET_MANIFEST, false);
 });
+
+test('all 5 farms use 288x288 animated spritesheets and map_tree_mask exists', () => {
+  for (const key of [
+    'prop_farm_rice',
+    'prop_farm_orange',
+    'prop_farm_pineapple',
+    'prop_farm_bokchoy',
+    'prop_farm_strawberry',
+  ]) {
+    const entry = ASSET_MANIFEST[key];
+    assert.equal(entry?.type, 'spritesheet', `Expected spritesheet for ${key}`);
+    assert.equal(entry?.frameWidth, 288);
+    assert.equal(entry?.frameHeight, 288);
+  }
+  assert.equal(ASSET_MANIFEST.map_tree_mask?.type, 'image');
+  assert.match(ASSET_MANIFEST.map_tree_mask?.path || '', /tree-breeze-mask\.webp$/);
+});

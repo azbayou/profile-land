@@ -357,6 +357,28 @@ export function isInteractKeyCode(code) {
 }
 
 /**
+ * Returns true for sprite keys representing individual tree props that should gently sway in the breeze.
+ */
+export function isSwayingTreePropKey(spriteKey) {
+  return typeof spriteKey === 'string' && (spriteKey.startsWith('prop_tree_') || spriteKey === 'prop_pine_well_overlay');
+}
+
+/**
+ * Computes deterministic, subtle breeze-sway tween parameters for a trunk-anchored tree sprite.
+ */
+export function computeTreeSwayConfig(x, y, isGiant = false) {
+  if (isGiant) {
+    return { angleDeg: 0.45, durationMs: 3600, delayMs: 0 };
+  }
+  const phase = (Math.abs(Math.round((Number(x) || 0) * 0.7 + (Number(y) || 0) * 0.3)) % 1000) / 1000;
+  return {
+    angleDeg: Number((1.05 + (phase % 0.4)).toFixed(2)),
+    durationMs: Math.round(2500 + ((phase * 7) % 1) * 800),
+    delayMs: Math.round(phase * 1500),
+  };
+}
+
+/**
  * Isolates world clicks when the user interacts with HTML overlay controls.
  */
 export function isPointerOverUI(target) {

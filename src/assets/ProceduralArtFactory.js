@@ -525,6 +525,11 @@ export function ensureProceduralAssets(scene) {
     ['prop_pen_chicken', 10],
     ['prop_pen_sheep', 10],
     ['prop_pen_cow', 10],
+    ['prop_farm_rice', 8],
+    ['prop_farm_orange', 8],
+    ['prop_farm_pineapple', 8],
+    ['prop_farm_bokchoy', 8],
+    ['prop_farm_strawberry', 8],
   ]) {
     if (scene.textures.exists(key)) {
       const tex = scene.textures.get(key);

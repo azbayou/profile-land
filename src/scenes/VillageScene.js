@@ -9,11 +9,14 @@ import { findPath } from '../core/GridPathfinder.js';
 import { ShadowSystem } from '../core/ShadowSystem.js';
 import {
   computeResponsiveZoom,
+  computeTreeSwayConfig,
   evaluateBuildingClick,
   formatDialogueLines,
   isPointerOverUI,
+  isSwayingTreePropKey,
   sanitizePlayerName,
 } from '../core/viewport.js';
+import { TreeBreezePipeline } from '../core/TreeBreezePipeline.js';
 import { PlayerController } from '../entities/PlayerController.js';
 import { VillagerController } from '../entities/VillagerController.js';
 import { GuardController } from '../entities/GuardController.js';
@@ -103,7 +106,9 @@ export class VillageScene extends Phaser.Scene {
     if (this.anims.exists(animKey)) {
       const sprite = this.add.sprite(cx, by, key, 0).setOrigin(0.5, originY);
       sprite.setDisplaySize(rect.w, rect.h);
-      sprite.play({ key: animKey, startFrame: animStartFrame });
+      const frameCount = this.anims.get(animKey)?.frames?.length || 1;
+      const safeStart = ((animStartFrame % frameCount) + frameCount) % frameCount;
+      sprite.play({ key: animKey, startFrame: safeStart });
       return sprite;
     }
     const sprite = this.add.image(cx, by, key).setOrigin(0.5, originY);
@@ -113,7 +118,21 @@ export class VillageScene extends Phaser.Scene {
 
   _renderGround() {
     if (this.textures.exists('map_base')) {
-      this.add.image(0, 0, 'map_base').setOrigin(0, 0).setDisplaySize(this.worldW, this.worldH).setDepth(0);
+      const mapImg = this.add.image(0, 0, 'map_base').setOrigin(0, 0).setDisplaySize(this.worldW, this.worldH).setDepth(0);
+      if (this.renderer?.pipelines && this.textures.exists('map_tree_mask')) {
+        try {
+          const pipeline =
+            this.renderer.pipelines.get('TreeBreeze') ||
+            this.renderer.pipelines.add('TreeBreeze', new TreeBreezePipeline(this.game));
+          const maskGlTex = this.textures.get('map_tree_mask')?.source?.[0]?.glTexture;
+          if (pipeline && maskGlTex) {
+            pipeline.setMaskTexture(maskGlTex);
+            mapImg.setPipeline('TreeBreeze');
+          }
+        } catch (err) {
+          console.warn('TreeBreezePipeline unavailable, rendering static base map:', err);
+        }
+      }
       return;
     }
 
@@ -202,6 +221,19 @@ export class VillageScene extends Phaser.Scene {
         tallImg.setDepth(tallImg.y + (prop.depthOffset || 0));
         if (!prop.noShadow && prop.spriteKey !== 'prop_well') {
           this.shadowSystem.attachShadow(tallImg, 10);
+        }
+        if (isSwayingTreePropKey(prop.spriteKey)) {
+          const sway = computeTreeSwayConfig(tallImg.x, tallImg.y, false);
+          tallImg.setAngle(-sway.angleDeg);
+          this.tweens.add({
+            targets: tallImg,
+            angle: sway.angleDeg,
+            duration: sway.durationMs,
+            delay: sway.delayMs,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
         }
 
         if (prop.dialogueId) {
@@ -325,6 +357,17 @@ export class VillageScene extends Phaser.Scene {
     this.exitTreeSprite = this._placeRectSprite(tree.spriteKey, rect, 1);
     this.exitTreeSprite.setDepth(this.exitTreeSprite.y);
     this.shadowSystem.attachShadow(this.exitTreeSprite, 10);
+    const exitSway = computeTreeSwayConfig(this.exitTreeSprite.x, this.exitTreeSprite.y, true);
+    this.exitTreeSprite.setAngle(-exitSway.angleDeg);
+    this.tweens.add({
+      targets: this.exitTreeSprite,
+      angle: exitSway.angleDeg,
+      duration: exitSway.durationMs,
+      delay: exitSway.delayMs,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
 
     // Subtle exit plaque near trunk base
     const labelY = rect.y + rect.h - 46;

@@ -3,8 +3,9 @@
  * Set any entry to null to trigger Garden Story-style procedural fallback generation in BootScene.
  */
 export const ASSET_MANIFEST = {
-  // Base map (3480x3480) & fallback tileset
+  // Base map (3480x3480), baked tree canopy sway mask, & fallback tileset
   map_base: { type: 'image', path: './assets/map/base-map.webp' },
+  map_tree_mask: { type: 'image', path: './assets/map/tree-breeze-mask.webp' },
   tileset_village: null,
 
   // 4 Main Portfolio Buildings + Giant Tree Exit
@@ -32,11 +33,11 @@ export const ASSET_MANIFEST = {
   prop_pen_chicken: { type: 'spritesheet', path: './assets/props/pen-chicken-anim.webp', frameWidth: 384, frameHeight: 384 },
   prop_pen_sheep: { type: 'spritesheet', path: './assets/props/pen-sheep-anim.webp', frameWidth: 384, frameHeight: 384 },
   prop_pen_cow: { type: 'spritesheet', path: './assets/props/pen-cow-anim.webp', frameWidth: 384, frameHeight: 384 },
-  prop_farm_orange: { type: 'image', path: './assets/props/farm-orange.webp' },
-  prop_farm_pineapple: { type: 'image', path: './assets/props/farm-pineapple.webp' },
-  prop_farm_bokchoy: { type: 'image', path: './assets/props/farm-bokchoy.webp' },
-  prop_farm_strawberry: { type: 'image', path: './assets/props/farm-strawberry.webp' },
-  prop_farm_rice: { type: 'image', path: './assets/props/farm-rice.webp' },
+  prop_farm_orange: { type: 'spritesheet', path: './assets/props/farm-orange-anim.webp', frameWidth: 288, frameHeight: 288 },
+  prop_farm_pineapple: { type: 'spritesheet', path: './assets/props/farm-pineapple-anim.webp', frameWidth: 288, frameHeight: 288 },
+  prop_farm_bokchoy: { type: 'spritesheet', path: './assets/props/farm-bokchoy-anim.webp', frameWidth: 288, frameHeight: 288 },
+  prop_farm_strawberry: { type: 'spritesheet', path: './assets/props/farm-strawberry-anim.webp', frameWidth: 288, frameHeight: 288 },
+  prop_farm_rice: { type: 'spritesheet', path: './assets/props/farm-rice-anim.webp', frameWidth: 288, frameHeight: 288 },
   prop_tree_pine_3: { type: 'image', path: './assets/props/tree-cluster-pine-3.webp' },
   prop_tree_pine_4: { type: 'image', path: './assets/props/tree-cluster-pine-4.webp' },
   prop_tree_leafy: { type: 'image', path: './assets/props/tree-cluster-leafy.webp' },
