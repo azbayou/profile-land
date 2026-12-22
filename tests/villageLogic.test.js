@@ -7,8 +7,11 @@ import {
   computeTreeSwayConfig,
   evaluateBuildingClick,
   findMinimapLandmarkAt,
+  findNearbyBuilding,
+  formatBuildingButtonLabel,
   formatDialogueLines,
   isInteractKeyCode,
+  isNearExitTree,
   isPointerOverUI,
   isSwayingTreePropKey,
   sanitizePlayerName,
@@ -145,4 +148,51 @@ test('isSwayingTreePropKey matches only tree props and well pine overlay', () =>
   assert.equal(isSwayingTreePropKey('prop_well'), false);
   assert.equal(isSwayingTreePropKey('prop_farm_rice'), false);
   assert.equal(isSwayingTreePropKey('building_education'), false);
+});
+
+test('formatBuildingButtonLabel maps building IDs to full names with clean fallback', () => {
+  assert.equal(formatBuildingButtonLabel({ id: 'education', label: 'Education' }), 'Academy Education');
+  assert.equal(formatBuildingButtonLabel({ id: 'experience', label: 'Experience' }), 'Townhall Experience');
+  assert.equal(formatBuildingButtonLabel({ id: 'projects', label: 'Projects' }), 'Workshop Projects');
+  assert.equal(formatBuildingButtonLabel({ id: 'contact', label: 'Contact' }), 'Watchtower Contact');
+  assert.equal(formatBuildingButtonLabel({ id: 'custom', label: 'Guild Hall' }), 'Guild Hall');
+  assert.equal(formatBuildingButtonLabel(null), 'Enter');
+});
+
+test('findNearbyBuilding matches near renderRect or entranceTile and returns null far away', () => {
+  const buildings = [
+    {
+      id: 'experience',
+      label: 'Experience',
+      entranceTile: { tileX: 21, tileY: 16 },
+      renderRect: { x: 2204, y: 1332, w: 548, h: 576 },
+    },
+    {
+      id: 'education',
+      label: 'Education',
+      entranceTile: { tileX: 2, tileY: 8 },
+      renderRect: { x: 24, y: 260, w: 408, h: 636 },
+    },
+  ];
+  // Near Townhall entranceTile (2580, 1980)
+  assert.equal(findNearbyBuilding(2580, 1980, buildings, 120)?.id, 'experience');
+  // Near Townhall right side renderRect edge (2752 + 100 = 2852)
+  assert.equal(findNearbyBuilding(2852, 1600, buildings, 120)?.id, 'experience');
+  // Near Academy entranceTile (300, 1020)
+  assert.equal(findNearbyBuilding(320, 1140, buildings, 120)?.id, 'education');
+  // Player spawn in center village (1740, 1980) — far from both
+  assert.equal(findNearbyBuilding(1740, 1980, buildings, 120), null);
+});
+
+test('isNearExitTree detects player proximity around trigger tiles', () => {
+  const exitTree = {
+    triggerTiles: [
+      { tileX: 25, tileY: 8 },
+      { tileX: 26, tileY: 8 },
+      { tileX: 27, tileY: 8 },
+    ],
+  };
+  assert.equal(isNearExitTree(3060, 1020, exitTree, 120), true);
+  assert.equal(isNearExitTree(3300, 1140, exitTree, 120), true);
+  assert.equal(isNearExitTree(1740, 1980, exitTree, 120), false);
 });

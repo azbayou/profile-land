@@ -378,6 +378,82 @@ export function computeTreeSwayConfig(x, y, isGiant = false) {
   };
 }
 
+const BUILDING_BUTTON_LABELS = {
+  education: 'Academy Education',
+  experience: 'Townhall Experience',
+  projects: 'Workshop Projects',
+  contact: 'Watchtower Contact',
+};
+
+/**
+ * Formats the contextual proximity button label for a main portfolio building.
+ */
+export function formatBuildingButtonLabel(building) {
+  if (!building) return 'Enter';
+  return BUILDING_BUTTON_LABELS[building.id] || building.label || 'Enter';
+}
+
+/**
+ * Finds the closest main building within proximity of the player, checking both
+ * distance to the building's renderRect and distance to its entranceTile center.
+ */
+export function findNearbyBuilding(
+  playerX,
+  playerY,
+  buildings = [],
+  tileSize = 120,
+  rectRadiusPx = 165,
+  entranceRadiusPx = 220,
+) {
+  if (!Array.isArray(buildings) || buildings.length === 0) return null;
+  let best = null;
+  let bestDist = Infinity;
+
+  for (const b of buildings) {
+    if (!b) continue;
+    let dist = Infinity;
+
+    if (b.renderRect) {
+      const { x, y, w, h } = b.renderRect;
+      const cx = Math.max(x, Math.min(playerX, x + w));
+      const cy = Math.max(y, Math.min(playerY, y + h));
+      const rectDist = Math.hypot(playerX - cx, playerY - cy);
+      if (rectDist <= rectRadiusPx) {
+        dist = Math.min(dist, rectDist);
+      }
+    }
+
+    if (b.entranceTile) {
+      const ex = (b.entranceTile.tileX + 0.5) * tileSize;
+      const ey = (b.entranceTile.tileY + 0.5) * tileSize;
+      const entDist = Math.hypot(playerX - ex, playerY - ey);
+      if (entDist <= entranceRadiusPx) {
+        dist = Math.min(dist, entDist);
+      }
+    }
+
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = b;
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Returns true when the player is within `radiusPx` of any Exit Tree trigger tile center.
+ */
+export function isNearExitTree(playerX, playerY, exitTree, tileSize = 120, radiusPx = 175) {
+  const tiles = exitTree?.triggerTiles;
+  if (!Array.isArray(tiles) || tiles.length === 0) return false;
+  return tiles.some((t) => {
+    const tx = (t.tileX + 0.5) * tileSize;
+    const ty = (t.tileY + 0.5) * tileSize;
+    return Math.hypot(playerX - tx, playerY - ty) <= radiusPx;
+  });
+}
+
 /**
  * Isolates world clicks when the user interacts with HTML overlay controls.
  */

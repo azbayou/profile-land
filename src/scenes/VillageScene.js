@@ -11,7 +11,10 @@ import {
   computeResponsiveZoom,
   computeTreeSwayConfig,
   evaluateBuildingClick,
+  findNearbyBuilding,
+  formatBuildingButtonLabel,
   formatDialogueLines,
+  isNearExitTree,
   isPointerOverUI,
   isSwayingTreePropKey,
   sanitizePlayerName,
@@ -318,23 +321,6 @@ export class VillageScene extends Phaser.Scene {
       boxGfx.strokeRoundedRect(badge.x - bw / 2, badge.y - bh / 2, bw, bh, 10);
       badge.setBackgroundColor(null);
 
-      // Subtle pulsing marker on entrance tile
-      const entPos = tileToWorldCenter(b.entranceTile.tileX, b.entranceTile.tileY, this.tileSize);
-      const marker = this.add
-        .ellipse(entPos.x, entPos.y, 44, 24, 0x88d498, 0.42)
-        .setStrokeStyle(2.5, 0x2b2d42, 0.7)
-        .setDepth(6);
-      this.tweens.add({
-        targets: marker,
-        scaleX: 1.15,
-        scaleY: 1.15,
-        alpha: 0.25,
-        duration: 1200,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-
       sprite.on('pointerdown', (pointer) => {
         if (isPointerOverUI(pointer?.event?.target)) return;
         this._handleBuildingClick(b);
@@ -382,15 +368,6 @@ export class VillageScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(this.exitTreeSprite.y + 12);
-
-    // Highlight trigger tiles
-    for (const t of tree.triggerTiles) {
-      const pos = tileToWorldCenter(t.tileX, t.tileY, this.tileSize);
-      this.add
-        .ellipse(pos.x, pos.y, 46, 24, 0x8be0db, 0.4)
-        .setStrokeStyle(2, 0x2b2d42, 0.65)
-        .setDepth(6);
-    }
   }
 
   _renderAmbientCreatures() {
@@ -850,18 +827,19 @@ export class VillageScene extends Phaser.Scene {
     }
     this.nearbyNpc = closestNpc;
 
-    // Manual walk-up check for building entranceTile
-    const pTile = worldToTile(this.playerSprite.x, this.playerSprite.y - 12, this.tileSize);
-    this.nearbyBuilding =
-      this.blueprint.buildings.find(
-        (b) => b.entranceTile.tileX === pTile.tileX && b.entranceTile.tileY === pTile.tileY,
-      ) || null;
+    // Proximity checks for main portfolio buildings & Exit Tree
+    this.nearbyBuilding = findNearbyBuilding(
+      this.playerSprite.x,
+      this.playerSprite.y,
+      this.blueprint.buildings,
+      this.tileSize,
+    );
 
-    // Exit tree trigger zone check
-    this.isOnExitTrigger = Boolean(
-      this.blueprint.exitTree?.triggerTiles?.some(
-        (t) => t.tileX === pTile.tileX && t.tileY === pTile.tileY,
-      ),
+    this.isOnExitTrigger = isNearExitTree(
+      this.playerSprite.x,
+      this.playerSprite.y,
+      this.blueprint.exitTree,
+      this.tileSize,
     );
 
     const cam = this.cameras.main;
@@ -872,7 +850,7 @@ export class VillageScene extends Phaser.Scene {
       showTalk: Boolean(this.nearbyNpc) && !paused,
       talkLabel: this.nearbyNpc ? `Talk: ${this.nearbyNpc.config.name}` : 'Talk',
       showEnter: Boolean(this.nearbyBuilding) && !this.player.isAutoWalking() && !paused,
-      enterLabel: this.nearbyBuilding ? `Enter ${this.nearbyBuilding.label}` : 'Enter',
+      enterLabel: this.nearbyBuilding ? formatBuildingButtonLabel(this.nearbyBuilding) : 'Enter',
       showExit: this.isOnExitTrigger && !paused,
       autoWalking: this.player.isAutoWalking(),
       anchor: { x: screenX, y: screenY },
