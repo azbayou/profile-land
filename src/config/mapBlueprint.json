@@ -4882,5 +4882,37 @@
       "spriteKey": "spirit_wind",
       "solid": false
     }
+  ],
+  "lakes": [
+    {
+      "id": "lake_ne",
+      "spriteKey": "prop_pond_anim",
+      "renderRect": {
+        "x": 2415,
+        "y": 736,
+        "w": 334,
+        "h": 331
+      }
+    },
+    {
+      "id": "lake_se",
+      "spriteKey": "prop_pond_anim",
+      "renderRect": {
+        "x": 3165,
+        "y": 2057,
+        "w": 305,
+        "h": 304
+      }
+    },
+    {
+      "id": "lake_sw",
+      "spriteKey": "prop_pond_anim",
+      "renderRect": {
+        "x": 19,
+        "y": 2896,
+        "w": 356,
+        "h": 353
+      }
+    }
   ]
 }

@@ -56,6 +56,7 @@ export class VillageScene extends Phaser.Scene {
     this.isExiting = false;
 
     this._renderGround();
+    this._renderLakes();
     this._renderProps();
     this._renderBuildings();
     this._renderExitTree();
@@ -119,6 +120,25 @@ export class VillageScene extends Phaser.Scene {
           .rectangle(x * this.tileSize, y * this.tileSize, this.tileSize, this.tileSize, color)
           .setOrigin(0, 0)
           .setDepth(0);
+      }
+    }
+  }
+
+  _renderLakes() {
+    const lakes = this.blueprint.lakes || [];
+    for (let i = 0; i < lakes.length; i += 1) {
+      const lake = lakes[i];
+      if (!this.textures.exists(lake.spriteKey)) continue;
+      const r = lake.renderRect;
+      if (!r) continue;
+      const sprite = this.add
+        .sprite(r.x + r.w / 2, r.y + r.h / 2, lake.spriteKey, 0)
+        .setOrigin(0.5, 0.5)
+        .setDisplaySize(r.w, r.h)
+        .setDepth(3);
+      const animKey = `${lake.spriteKey}_idle`;
+      if (this.anims.exists(animKey)) {
+        sprite.play({ key: animKey, startFrame: (i * 8) % 24 });
       }
     }
   }

@@ -219,6 +219,19 @@ test('all 4 new dungeon monsters exist strictly inside bottom forest (tileY >= 2
   assert.equal(bat.flies, true);
 });
 
+test('blueprint defines all 3 animated lakes with valid renderRects', () => {
+  assert.ok(Array.isArray(blueprint.lakes));
+  assert.deepEqual(
+    blueprint.lakes.map((l) => l.id),
+    ['lake_ne', 'lake_se', 'lake_sw'],
+  );
+  for (const lake of blueprint.lakes) {
+    assert.equal(lake.spriteKey, 'prop_pond_anim');
+    const r = lake.renderRect;
+    assert.ok(r && r.w > 200 && r.h > 200, `invalid lake renderRect on ${lake.id}`);
+  }
+});
+
 test('pickRandomSpiritPositions keeps unpinned non-water spirits clear of all assets, guards, monsters, and bottom forest', () => {
   const unpinnedSpirits = [
     { id: 'u_fire_1', type: 'spirit', tileX: 10, tileY: 10, spriteKey: 'spirit_fire' },

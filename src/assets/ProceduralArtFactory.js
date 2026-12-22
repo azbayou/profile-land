@@ -505,6 +505,7 @@ export function ensureProceduralAssets(scene) {
     ['monster_bat', 7],
     ['monster_spider', 10],
     ['monster_wolf', 10],
+    ['prop_pond_anim', 10],
   ]) {
     if (scene.textures.exists(key)) {
       const tex = scene.textures.get(key);
