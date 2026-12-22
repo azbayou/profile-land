@@ -12,6 +12,7 @@ export class AmbientCreatureController {
     const hasAnim = Boolean(
       sprite.scene?.anims?.exists?.(idleKey) || sprite.anims?.exists?.(idleKey),
     );
+    this.hasIdleAnim = hasAnim;
     if (hasAnim && sprite.anims?.play) {
       sprite.anims.play(idleKey, true);
     }
@@ -28,7 +29,7 @@ export class AmbientCreatureController {
       const wave = Math.sin(this.elapsed * 2.1);
       this.sprite.y = this.baseY + wave * 10;
       altitude = 0.18 + (1 - wave) * 0.14;
-    } else if (this.config.type === 'monster') {
+    } else if (this.config.type === 'monster' && !this.hasIdleAnim) {
       const breath = Math.sin(this.elapsed * 2.1);
       this.sprite.setScale?.(
         this.baseScaleX * (1 + breath * 0.025),

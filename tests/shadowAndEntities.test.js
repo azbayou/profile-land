@@ -255,12 +255,18 @@ test('AmbientCreatureController hovers flying bat smoothly with altitude and bre
   assert.notEqual(y1, y2, 'flying bat should hover up and down');
   assert.ok(batAltitudes.every((a) => a > 0), 'bat shadow altitude should stay elevated');
 
+  let wolfPlayed = false;
   const wolfSprite = {
     x: 1740,
     y: 3325,
     scaleX: 0.43,
     scaleY: 0.43,
-    anims: { exists: () => false, play() { throw new Error('should not play missing anim'); } },
+    anims: {
+      exists: () => true,
+      play: () => {
+        wolfPlayed = true;
+      },
+    },
     setDepth() {},
     setScale(sx, sy) {
       this.scaleX = sx;
@@ -273,7 +279,30 @@ test('AmbientCreatureController hovers flying bat smoothly with altitude and bre
     phaseOffset: 0,
   });
   wolf.update(0.75);
+  assert.equal(wolfPlayed, true, 'animated ground monster should play its spritesheet idle anim');
   assert.equal(wolfSprite.x, 1740);
   assert.equal(wolfSprite.y, 3325);
-  assert.notEqual(wolfSprite.scaleY, 0.43, 'ground monster should gently breathe in place');
+  assert.equal(wolfSprite.scaleY, 0.43, 'animated ground monster should not apply extra scale distortion');
+
+  const toadSprite = {
+    x: 2560,
+    y: 3060,
+    scaleX: 0.33,
+    scaleY: 0.33,
+    anims: { exists: () => false, play() { throw new Error('should not play missing anim'); } },
+    setDepth() {},
+    setScale(sx, sy) {
+      this.scaleX = sx;
+      this.scaleY = sy;
+    },
+  };
+  const toad = new AmbientCreatureController({
+    config: { spriteKey: 'monster_toad', type: 'monster' },
+    sprite: toadSprite,
+    phaseOffset: 0,
+  });
+  toad.update(0.75);
+  assert.equal(toadSprite.x, 2560);
+  assert.equal(toadSprite.y, 3060);
+  assert.notEqual(toadSprite.scaleY, 0.33, 'static single-frame ground monster should gently breathe in place');
 });

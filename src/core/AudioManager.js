@@ -53,6 +53,16 @@ export class AudioManager {
     if (this.config?.bgm?.enabled === false) return;
     const volume = this._effectiveVolume('bgm');
     if (this.getBackend('bgm') === 'external' && this.phaserSound) {
+      if (this.phaserSound.locked && typeof this.phaserSound.once === 'function') {
+        if (!this._waitingUnlockBgm) {
+          this._waitingUnlockBgm = true;
+          this.phaserSound.once('unlocked', () => {
+            this._waitingUnlockBgm = false;
+            this.startBgm();
+          });
+        }
+        return;
+      }
       this.synth?.stopBgm?.();
       if (!this.activeBgmSound && typeof this.phaserSound.add === 'function') {
         this.activeBgmSound = this.phaserSound.add('audio_bgm', {

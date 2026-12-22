@@ -76,6 +76,7 @@ export class TitleScene extends Phaser.Scene {
         const audioManager = this.registry.get('audioManager');
         audioManager?.unlock();
         audioManager?.playSfx('buildingClick');
+        audioManager?.startBgm();
         this.scene.start('CharacterSelectScene');
       });
 

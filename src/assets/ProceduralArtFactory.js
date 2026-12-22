@@ -501,11 +501,17 @@ export function ensureProceduralAssets(scene) {
     registerCreatureIdle(scene, key, 4);
   }
 
-  if (scene.textures.exists('monster_bat')) {
-    const tex = scene.textures.get('monster_bat');
-    const names = tex?.getFrameNames?.() || [];
-    const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
-    registerCreatureIdle(scene, 'monster_bat', frameCount, 7);
+  for (const [key, fps] of [
+    ['monster_bat', 7],
+    ['monster_spider', 10],
+    ['monster_wolf', 10],
+  ]) {
+    if (scene.textures.exists(key)) {
+      const tex = scene.textures.get(key);
+      const names = tex?.getFrameNames?.() || [];
+      const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+      registerCreatureIdle(scene, key, frameCount, fps);
+    }
   }
 
   const spirits = [

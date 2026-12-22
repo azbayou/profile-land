@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { AudioManager } from '../src/core/AudioManager.js';
+import { AUDIO_CONFIG } from '../src/config/audioConfig.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function createMockSynth() {
   const calls = [];
@@ -101,4 +107,12 @@ test('mute silences both synth and external backends and toggles cleanly', () =>
   assert.equal(synth.calls.filter((c) => c[0] === 'playFootstep').length, 0);
   assert.equal(manager.toggleMute(), false);
   assert.equal(phaserSound.mute, false);
+});
+
+test('AUDIO_CONFIG configures bgm soundtrack pointing to existing public/audio/bgm.mp3', () => {
+  assert.equal(AUDIO_CONFIG.bgm.enabled, true);
+  assert.equal(AUDIO_CONFIG.bgm.loop, true);
+  assert.deepEqual(AUDIO_CONFIG.bgm.sources, ['./audio/bgm.mp3']);
+  const mp3Path = path.join(ROOT, 'public', 'audio', 'bgm.mp3');
+  assert.ok(fs.existsSync(mp3Path), `Missing soundtrack file: ${mp3Path}`);
 });

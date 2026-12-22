@@ -3,10 +3,8 @@ export const AUDIO_CONFIG = {
   bgm: {
     enabled: true,
     loop: true,
-    volume: 0.35,
-    // Drop files in public/audio/ and list formats for cross-browser playback:
-    // e.g. ['./audio/bgm.ogg', './audio/bgm.mp3']
-    sources: [],
+    volume: 0.45,
+    sources: ['./audio/bgm.mp3'],
   },
   footstep: {
     volume: 0.25,
