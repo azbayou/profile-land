@@ -3420,7 +3420,7 @@
         "maxY": 5
       },
       "dialogueId": "villager_1",
-      "spriteKey": "villager_base_1"
+      "spriteKey": "villager_1"
     },
     {
       "id": "villager_2",
@@ -3437,7 +3437,7 @@
         "maxY": 10
       },
       "dialogueId": "villager_2",
-      "spriteKey": "villager_base_2"
+      "spriteKey": "villager_2"
     },
     {
       "id": "villager_3",
@@ -3454,7 +3454,7 @@
         "maxY": 16
       },
       "dialogueId": "villager_3",
-      "spriteKey": "villager_base_3"
+      "spriteKey": "villager_3"
     },
     {
       "id": "villager_4",
@@ -3471,15 +3471,7 @@
         "maxY": 20
       },
       "dialogueId": "villager_4",
-      "spriteKey": "villager_var_1",
-      "variantConfig": {
-        "baseSpriteKey": "villager_base_1",
-        "outfitHueShift": 115,
-        "paletteSwap": {
-          "#6aa87c": "#e07a8a"
-        },
-        "accessory": "hat"
-      }
+      "spriteKey": "villager_4"
     },
     {
       "id": "villager_5",
@@ -3496,15 +3488,7 @@
         "maxY": 23
       },
       "dialogueId": "villager_5",
-      "spriteKey": "villager_var_2",
-      "variantConfig": {
-        "baseSpriteKey": "villager_base_2",
-        "outfitHueShift": -65,
-        "paletteSwap": {
-          "#c97b63": "#7a5195"
-        },
-        "accessory": "scarf"
-      }
+      "spriteKey": "villager_5"
     },
     {
       "id": "villager_6",
@@ -3521,13 +3505,10 @@
         "maxY": 23
       },
       "dialogueId": "villager_6",
-      "spriteKey": "villager_var_3",
+      "spriteKey": "villager_6",
       "variantConfig": {
-        "baseSpriteKey": "villager_base_3",
-        "outfitHueShift": 180,
-        "paletteSwap": {
-          "#a0c4e8": "#d4a373"
-        },
+        "baseSpriteKey": "villager_3",
+        "outfitHueShift": 135,
         "accessory": "ribbon"
       }
     },

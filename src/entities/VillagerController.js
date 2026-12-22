@@ -23,6 +23,26 @@ export class VillagerController {
     this.targetWorld = null;
     this.targetTile = null;
 
+    this.baseScaleX = sprite?.scaleX ?? 1;
+    this.baseScaleY = sprite?.scaleY ?? 1;
+    this.walkBobElapsed = 0;
+
+    const sk = config?.spriteKey || '';
+    this.hasSheetAnims = Boolean(
+      sprite?.anims &&
+        typeof sprite.anims.exists === 'function' &&
+        sprite.anims.exists(`${sk}_walk_front`),
+    );
+
+    const texMgr = sprite?.scene?.textures;
+    const hasTex = (key) => Boolean(texMgr && typeof texMgr.exists === 'function' && texMgr.exists(key));
+    this.dirTextures = {
+      front: hasTex(sk) ? sk : null,
+      back: hasTex(`${sk}_back`) ? `${sk}_back` : null,
+      left: hasTex(`${sk}_left`) ? `${sk}_left` : null,
+      right: hasTex(`${sk}_right`) ? `${sk}_right` : null,
+    };
+
     this._playAnim('idle', this.facing);
   }
 
@@ -30,6 +50,7 @@ export class VillagerController {
     this.talking = Boolean(talking);
     if (this.talking) {
       this._playAnim('idle', this.facing);
+      this._applyMotion(0, false);
     }
   }
 
@@ -67,9 +88,31 @@ export class VillagerController {
     return { tileX, tileY };
   }
 
+  _applyMotion(dtSeconds, moving) {
+    if (this.hasSheetAnims || !this.sprite) return;
+    if (!moving) {
+      this.walkBobElapsed = 0;
+      if (typeof this.sprite.setAngle === 'function') this.sprite.setAngle(0);
+      if (typeof this.sprite.setScale === 'function') {
+        this.sprite.setScale(this.baseScaleX, this.baseScaleY);
+      }
+      return;
+    }
+    this.walkBobElapsed += dtSeconds * 9.5;
+    const sway = Math.sin(this.walkBobElapsed);
+    const hop = Math.abs(sway);
+    if (typeof this.sprite.setAngle === 'function') {
+      this.sprite.setAngle(sway * 3.0);
+    }
+    if (typeof this.sprite.setScale === 'function') {
+      this.sprite.setScale(this.baseScaleX * (1 - hop * 0.025), this.baseScaleY * (1 + hop * 0.038));
+    }
+  }
+
   stepState(dtSeconds) {
     if (this.talking) {
       this._playAnim('idle', this.facing);
+      this._applyMotion(dtSeconds, false);
       this.shadowSystem?.syncShadow(this.sprite, 0);
       return this.state;
     }
@@ -87,6 +130,7 @@ export class VillagerController {
         }
       }
       this._playAnim('idle', this.facing);
+      this._applyMotion(dtSeconds, false);
     } else if (this.state === 'WALK' && this.targetWorld) {
       const dx = this.targetWorld.x - this.sprite.x;
       const dy = this.targetWorld.y - this.sprite.y;
@@ -100,6 +144,7 @@ export class VillagerController {
         this.state = 'IDLE';
         this.idleTimer = 2 + this.rng() * 3;
         this._playAnim('idle', this.facing);
+        this._applyMotion(dtSeconds, false);
       } else {
         const step = Math.min(dist, this.speed * dtSeconds);
         const vx = dx / dist;
@@ -108,6 +153,7 @@ export class VillagerController {
         this.sprite.y += vy * step;
         this.facing = Math.abs(vx) > Math.abs(vy) ? (vx >= 0 ? 'right' : 'left') : vy >= 0 ? 'front' : 'back';
         this._playAnim('walk', this.facing);
+        this._applyMotion(dtSeconds, true);
       }
     }
 
@@ -117,10 +163,30 @@ export class VillagerController {
   }
 
   _playAnim(mode, dir) {
-    if (!this.sprite || !this.sprite.anims) return;
-    const key = `${this.config.spriteKey}_${mode}_${dir}`;
-    if (this.sprite.anims.currentAnim?.key !== key) {
-      this.sprite.anims.play(key, true);
+    if (!this.sprite) return;
+    if (this.hasSheetAnims && this.sprite.anims) {
+      const key = `${this.config.spriteKey}_${mode}_${dir}`;
+      if (this.sprite.anims.currentAnim?.key !== key) {
+        this.sprite.anims.play(key, true);
+      }
+      return;
+    }
+
+    const dirKey = this.dirTextures?.[dir];
+    if (dirKey && typeof this.sprite.setTexture === 'function') {
+      if (this.sprite.texture?.key !== dirKey) {
+        this.sprite.setTexture(dirKey);
+      }
+      if (typeof this.sprite.setFlipX === 'function') {
+        this.sprite.setFlipX(false);
+      }
+      return;
+    }
+
+    if (dir === 'left' && typeof this.sprite.setFlipX === 'function') {
+      this.sprite.setFlipX(true);
+    } else if (dir === 'right' && typeof this.sprite.setFlipX === 'function') {
+      this.sprite.setFlipX(false);
     }
   }
 }

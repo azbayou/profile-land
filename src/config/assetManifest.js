@@ -38,18 +38,43 @@ export const ASSET_MANIFEST = {
   prop_farm_strawberry: { type: 'image', path: './assets/props/farm-strawberry.webp' },
   prop_farm_rice: { type: 'image', path: './assets/props/farm-rice.webp' },
 
-  // Playable Characters (custom .webp sprites; player_2 supports 4-dir front/back/left/right)
+  // Playable Characters (custom .webp sprites; both support 4-dir front/back/left/right + select portrait)
   player_1: { type: 'image', path: './assets/characters/player-1.webp' },
+  player_1_select: { type: 'image', path: './assets/characters/player-1-select.webp' },
+  player_1_back: { type: 'image', path: './assets/characters/player-1-back.webp' },
+  player_1_left: { type: 'image', path: './assets/characters/player-1-left.webp' },
+  player_1_right: { type: 'image', path: './assets/characters/player-1-right.webp' },
   player_2: { type: 'image', path: './assets/characters/player-2.webp' },
   player_2_select: { type: 'image', path: './assets/characters/player-2-select.webp' },
   player_2_back: { type: 'image', path: './assets/characters/player-2-back.webp' },
   player_2_left: { type: 'image', path: './assets/characters/player-2-left.webp' },
   player_2_right: { type: 'image', path: './assets/characters/player-2-right.webp' },
 
-  // Base Roaming Villagers (3x 4-dir) — procedural until supplied; 3 variants generated in BootScene
-  villager_base_1: null,
-  villager_base_2: null,
-  villager_base_3: null,
+  // Roaming Villagers (5 custom 4-dir NPCs; villager_6 is generated at runtime from villager_3)
+  villager_1: { type: 'image', path: './assets/npcs/villager-1.webp' },
+  villager_1_back: { type: 'image', path: './assets/npcs/villager-1-back.webp' },
+  villager_1_left: { type: 'image', path: './assets/npcs/villager-1-left.webp' },
+  villager_1_right: { type: 'image', path: './assets/npcs/villager-1-right.webp' },
+  villager_2: { type: 'image', path: './assets/npcs/villager-2.webp' },
+  villager_2_back: { type: 'image', path: './assets/npcs/villager-2-back.webp' },
+  villager_2_left: { type: 'image', path: './assets/npcs/villager-2-left.webp' },
+  villager_2_right: { type: 'image', path: './assets/npcs/villager-2-right.webp' },
+  villager_3: { type: 'image', path: './assets/npcs/villager-3.webp' },
+  villager_3_back: { type: 'image', path: './assets/npcs/villager-3-back.webp' },
+  villager_3_left: { type: 'image', path: './assets/npcs/villager-3-left.webp' },
+  villager_3_right: { type: 'image', path: './assets/npcs/villager-3-right.webp' },
+  villager_4: { type: 'image', path: './assets/npcs/villager-4.webp' },
+  villager_4_back: { type: 'image', path: './assets/npcs/villager-4-back.webp' },
+  villager_4_left: { type: 'image', path: './assets/npcs/villager-4-left.webp' },
+  villager_4_right: { type: 'image', path: './assets/npcs/villager-4-right.webp' },
+  villager_5: { type: 'image', path: './assets/npcs/villager-5.webp' },
+  villager_5_back: { type: 'image', path: './assets/npcs/villager-5-back.webp' },
+  villager_5_left: { type: 'image', path: './assets/npcs/villager-5-left.webp' },
+  villager_5_right: { type: 'image', path: './assets/npcs/villager-5-right.webp' },
+  // Backwards-compatible base keys
+  villager_base_1: { type: 'image', path: './assets/npcs/villager-1.webp' },
+  villager_base_2: { type: 'image', path: './assets/npcs/villager-2.webp' },
+  villager_base_3: { type: 'image', path: './assets/npcs/villager-3.webp' },
 
   // Dungeon Guards (3x static front-facing, duplicated x2 at randomized idle posts)
   guard_1: { type: 'image', path: './assets/npcs/guard-1.webp' },

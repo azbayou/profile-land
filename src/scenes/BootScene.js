@@ -92,12 +92,26 @@ export class BootScene extends Phaser.Scene {
     // Generate procedural fallbacks for any unprovided or failed asset keys
     ensureProceduralAssets(this);
 
-    // Build 3 runtime Canvas villager variants (outfit palette-swap + accessory overlay)
+    // Build runtime Canvas villager variants (handles both 4-dir static images & multi-frame spritesheets)
     for (const npc of mapBlueprint.npcs) {
       if (npc.role === 'villager' && npc.variantConfig && !this.textures.exists(npc.spriteKey)) {
         const baseKey = npc.variantConfig.baseSpriteKey || 'villager_base_1';
-        if (this.textures.exists(baseKey)) {
-          const sourceImg = this.textures.get(baseKey).getSourceImage();
+        if (!this.textures.exists(baseKey)) continue;
+
+        const baseTex = this.textures.get(baseKey);
+        if (baseTex.frameTotal <= 1) {
+          for (const suffix of ['', '_back', '_left', '_right']) {
+            const srcKey = `${baseKey}${suffix}`;
+            const dstKey = `${npc.spriteKey}${suffix}`;
+            if (!this.textures.exists(srcKey) || this.textures.exists(dstKey)) continue;
+            const srcImg = this.textures.get(srcKey).getSourceImage();
+            const fw = srcImg.width || srcImg.naturalWidth || 128;
+            const fh = srcImg.height || srcImg.naturalHeight || 256;
+            const canvas = generateVillagerVariantCanvas(srcImg, npc.variantConfig, { w: fw, h: fh });
+            this.textures.addCanvas(dstKey, canvas);
+          }
+        } else {
+          const sourceImg = baseTex.getSourceImage();
           const canvas = generateVillagerVariantCanvas(sourceImg, npc.variantConfig, {
             w: CHAR_FRAME_W,
             h: CHAR_FRAME_H,

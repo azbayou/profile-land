@@ -186,3 +186,42 @@ test('PlayerController switches dedicated 4-dir textures without flipping and us
   player.startClimbExit(200, 100);
   assert.equal(sprite.texture.key, 'player_2_back');
 });
+
+test('VillagerController switches dedicated 4-dir textures cleanly when facing and walking', () => {
+  const available = new Set(['villager_1', 'villager_1_back', 'villager_1_left', 'villager_1_right']);
+  const sprite = {
+    x: 1200,
+    y: 660,
+    scaleX: 0.42,
+    scaleY: 0.42,
+    flipX: false,
+    texture: { key: 'villager_1' },
+    scene: { textures: { exists: (k) => available.has(k) } },
+    setDepth() {},
+    setFlipX(v) {
+      this.flipX = v;
+    },
+    setTexture(key) {
+      this.texture = { key };
+    },
+  };
+  const villager = new VillagerController({
+    config: { spriteKey: 'villager_1', patrolBounds: { minX: 10, maxX: 14, minY: 5, maxY: 5 } },
+    sprite,
+    rng: () => 0.9,
+  });
+
+  villager.faceToward(900, 660);
+  assert.equal(sprite.texture.key, 'villager_1_left');
+  assert.equal(sprite.flipX, false);
+
+  villager.faceToward(1500, 660);
+  assert.equal(sprite.texture.key, 'villager_1_right');
+  assert.equal(sprite.flipX, false);
+
+  villager.faceToward(1200, 300);
+  assert.equal(sprite.texture.key, 'villager_1_back');
+
+  villager.faceToward(1200, 900);
+  assert.equal(sprite.texture.key, 'villager_1');
+});

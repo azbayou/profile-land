@@ -336,6 +336,7 @@ export class VillageScene extends Phaser.Scene {
 
   _renderNpcs() {
     const TARGET_GUARD_HEIGHT = 102;
+    const TARGET_VILLAGER_HEIGHT = 108;
     const allNpcs = this.blueprint.npcs || [];
 
     for (let i = 0; i < allNpcs.length; i += 1) {
@@ -352,6 +353,8 @@ export class VillageScene extends Phaser.Scene {
       if (npc.role === 'guard' && sprite.height > 0) {
         const desiredH = npc.heightPx || TARGET_GUARD_HEIGHT;
         sprite.setScale(desiredH / sprite.height);
+      } else if (npc.role === 'villager' && sprite.height > 0) {
+        sprite.setScale(TARGET_VILLAGER_HEIGHT / sprite.height);
       }
       sprite.setDepth(sprite.y);
       sprite.setInteractive({ useHandCursor: true });

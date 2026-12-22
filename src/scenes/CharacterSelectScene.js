@@ -4,6 +4,7 @@ import { sanitizePlayerName } from '../core/viewport.js';
 const CHARACTER_SLOTS = [
   {
     key: 'player_1',
+    previewKey: 'player_1_select',
     frame: { x0: 0.1085, y0: 0.268, x1: 0.5054, y1: 0.7295 },
     inner: { x0: 0.148, y0: 0.305, x1: 0.466, y1: 0.692 },
   },
