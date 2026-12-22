@@ -96,9 +96,16 @@ export class VillageScene extends Phaser.Scene {
     });
   }
 
-  _placeRectSprite(key, rect, originY = 1) {
+  _placeRectSprite(key, rect, originY = 1, animStartFrame = 0) {
     const cx = rect.x + rect.w / 2;
     const by = originY === 1 ? rect.y + rect.h : rect.y + rect.h / 2;
+    const animKey = `${key}_idle`;
+    if (this.anims.exists(animKey)) {
+      const sprite = this.add.sprite(cx, by, key, 0).setOrigin(0.5, originY);
+      sprite.setDisplaySize(rect.w, rect.h);
+      sprite.play({ key: animKey, startFrame: animStartFrame });
+      return sprite;
+    }
     const sprite = this.add.image(cx, by, key).setOrigin(0.5, originY);
     sprite.setDisplaySize(rect.w, rect.h);
     return sprite;
@@ -175,7 +182,9 @@ export class VillageScene extends Phaser.Scene {
   }
 
   _renderProps() {
-    for (const prop of this.blueprint.props || []) {
+    const props = this.blueprint.props || [];
+    for (let i = 0; i < props.length; i += 1) {
+      const prop = props[i];
       if (!this.textures.exists(prop.spriteKey)) continue;
       const rect = prop.renderRect || {
         x: prop.tileX * this.tileSize,
@@ -183,12 +192,13 @@ export class VillageScene extends Phaser.Scene {
         w: (prop.footprint?.w || 1) * this.tileSize,
         h: (prop.footprint?.h || 1) * this.tileSize,
       };
+      const startFrame = (i * 7) % 20;
 
       if (prop.flat) {
-        const flatImg = this._placeRectSprite(prop.spriteKey, rect, 0.5);
+        const flatImg = this._placeRectSprite(prop.spriteKey, rect, 0.5, startFrame);
         flatImg.setDepth(5);
       } else {
-        const tallImg = this._placeRectSprite(prop.spriteKey, rect, 1);
+        const tallImg = this._placeRectSprite(prop.spriteKey, rect, 1, startFrame);
         tallImg.setDepth(tallImg.y + (prop.depthOffset || 0));
         if (!prop.noShadow && prop.spriteKey !== 'prop_well') {
           this.shadowSystem.attachShadow(tallImg, 10);

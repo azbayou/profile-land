@@ -62,3 +62,12 @@ test('ASSET_MANIFEST covers all required keys and every configured .webp path ex
     assert.ok(fs.existsSync(absPath), `Asset file missing on disk for ${key}: ${absPath}`);
   }
 });
+
+test('animal pens use 384x384 animated spritesheets', () => {
+  for (const key of ['prop_pen_chicken', 'prop_pen_sheep', 'prop_pen_cow']) {
+    const entry = ASSET_MANIFEST[key];
+    assert.equal(entry?.type, 'spritesheet', `Expected spritesheet for ${key}`);
+    assert.equal(entry?.frameWidth, 384);
+    assert.equal(entry?.frameHeight, 384);
+  }
+});

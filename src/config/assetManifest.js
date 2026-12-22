@@ -29,9 +29,9 @@ export const ASSET_MANIFEST = {
   // Environment Props (wells, pens, farms, archery range)
   prop_well: { type: 'image', path: './assets/props/well.webp' },
   prop_archery_range: { type: 'image', path: './assets/props/archery-range.webp' },
-  prop_pen_chicken: { type: 'image', path: './assets/props/pen-chicken.webp' },
-  prop_pen_sheep: { type: 'image', path: './assets/props/pen-sheep.webp' },
-  prop_pen_cow: { type: 'image', path: './assets/props/pen-cow.webp' },
+  prop_pen_chicken: { type: 'spritesheet', path: './assets/props/pen-chicken-anim.webp', frameWidth: 384, frameHeight: 384 },
+  prop_pen_sheep: { type: 'spritesheet', path: './assets/props/pen-sheep-anim.webp', frameWidth: 384, frameHeight: 384 },
+  prop_pen_cow: { type: 'spritesheet', path: './assets/props/pen-cow-anim.webp', frameWidth: 384, frameHeight: 384 },
   prop_farm_orange: { type: 'image', path: './assets/props/farm-orange.webp' },
   prop_farm_pineapple: { type: 'image', path: './assets/props/farm-pineapple.webp' },
   prop_farm_bokchoy: { type: 'image', path: './assets/props/farm-bokchoy.webp' },
