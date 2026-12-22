@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeFrondCurtainLayout,
   computeNearCharacterAnchor,
   computeResponsiveZoom,
   evaluateBuildingClick,
@@ -70,4 +71,31 @@ test('worldToMinimap scales accurately and clamps out-of-bounds coordinates', ()
   assert.deepEqual(worldToMinimap(0, 0, 3480, 3480, 176), { x: 0, y: 0 });
   assert.deepEqual(worldToMinimap(1740, 1740, 3480, 3480, 200), { x: 100, y: 100 });
   assert.deepEqual(worldToMinimap(5000, -100, 3480, 3480, 176), { x: 176, y: 0 });
+});
+
+test('computeFrondCurtainLayout builds 12 outward-sweeping staggered fronds on desktop and mobile', () => {
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const cx = w / 2;
+    const cy = h / 2;
+    const layout = computeFrondCurtainLayout(w, h);
+    assert.equal(layout.length, 12);
+
+    const wave1 = layout.filter((f) => f.depth >= 100);
+    const wave2 = layout.filter((f) => f.depth < 100);
+    assert.ok(wave1.length >= 3 && wave2.length >= 6);
+
+    const maxWave1Delay = Math.max(...wave1.map((f) => f.delayMs));
+    const minWave2Delay = Math.min(...wave2.map((f) => f.delayMs));
+    assert.ok(maxWave1Delay < minWave2Delay, `Wave 1 (${maxWave1Delay}) should start before Wave 2 (${minWave2Delay})`);
+
+    for (const f of layout) {
+      const dStart = Math.hypot(f.startX - cx, f.startY - cy);
+      const dEnd = Math.hypot(f.endX - cx, f.endY - cy);
+      assert.ok(dEnd > dStart, `${f.textureKey} must sweep outward from center`);
+      assert.ok(f.endScale > f.startScale, `${f.textureKey} must zoom forward while opening`);
+    }
+  }
 });

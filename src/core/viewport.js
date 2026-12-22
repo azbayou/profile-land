@@ -91,6 +91,232 @@ export function computeNearCharacterAnchor(
 }
 
 /**
+ * Computes the 12-frond layered "pushing through foliage" opening curtain layout.
+ * Wave 1 (center & lower fronds) opens first to reveal the village center;
+ * Wave 2 (sides & top canopy) sweeps outward/upward past screen corners with a slight forward zoom.
+ */
+export function computeFrondCurtainLayout(width = 1280, height = 720) {
+  const w = Math.max(320, Number(width) || 1280);
+  const h = Math.max(320, Number(height) || 720);
+  const cx = w / 2;
+  const cy = h / 2;
+  const maxDim = Math.max(w, h);
+  const baseUnit = maxDim * 0.62;
+
+  const specs = [
+    // Wave 2 — Back canopy layer (darker tint, lingers slightly longer at top/corners)
+    {
+      textureKey: 'curtain_frond_2',
+      flipX: false,
+      startX: cx - w * 0.34,
+      startY: cy - h * 0.28,
+      endX: cx - w * 1.12,
+      endY: cy - h * 0.98,
+      startAngle: 142,
+      endAngle: 112,
+      scaleMul: 1.18,
+      zoomMul: 1.22,
+      tint: 0xbfd4b0,
+      depth: 92,
+      delayMs: 210,
+      durationMs: 910,
+    },
+    {
+      textureKey: 'curtain_frond_2',
+      flipX: true,
+      startX: cx + w * 0.34,
+      startY: cy - h * 0.28,
+      endX: cx + w * 1.12,
+      endY: cy - h * 0.98,
+      startAngle: -142,
+      endAngle: -112,
+      scaleMul: 1.18,
+      zoomMul: 1.22,
+      tint: 0xbfd4b0,
+      depth: 93,
+      delayMs: 225,
+      durationMs: 930,
+    },
+    {
+      textureKey: 'curtain_frond_3',
+      flipX: false,
+      startX: cx,
+      startY: cy - h * 0.26,
+      endX: cx - w * 0.08,
+      endY: cy - h * 1.16,
+      startAngle: 176,
+      endAngle: 158,
+      scaleMul: 1.22,
+      zoomMul: 1.24,
+      tint: 0xbfd4b0,
+      depth: 94,
+      delayMs: 245,
+      durationMs: 940,
+    },
+    {
+      textureKey: 'curtain_frond_2',
+      flipX: false,
+      startX: cx - w * 0.36,
+      startY: cy + h * 0.28,
+      endX: cx - w * 1.16,
+      endY: cy + h * 0.94,
+      startAngle: 18,
+      endAngle: -12,
+      scaleMul: 1.16,
+      zoomMul: 1.2,
+      tint: 0xbfd4b0,
+      depth: 95,
+      delayMs: 175,
+      durationMs: 850,
+    },
+    {
+      textureKey: 'curtain_frond_2',
+      flipX: true,
+      startX: cx + w * 0.36,
+      startY: cy + h * 0.28,
+      endX: cx + w * 1.16,
+      endY: cy + h * 0.94,
+      startAngle: -18,
+      endAngle: 12,
+      scaleMul: 1.16,
+      zoomMul: 1.2,
+      tint: 0xbfd4b0,
+      depth: 95,
+      delayMs: 185,
+      durationMs: 860,
+    },
+
+    // Wave 2 — Mid layer (sweeping sides & upper overhang fronds)
+    {
+      textureKey: 'curtain_frond_1',
+      flipX: false,
+      startX: cx - w * 0.24,
+      startY: cy + h * 0.04,
+      endX: cx - w * 1.14,
+      endY: cy + h * 0.14,
+      startAngle: 52,
+      endAngle: 22,
+      scaleMul: 1.14,
+      zoomMul: 1.22,
+      tint: 0xddeacc,
+      depth: 96,
+      delayMs: 155,
+      durationMs: 820,
+    },
+    {
+      textureKey: 'curtain_frond_1',
+      flipX: true,
+      startX: cx + w * 0.24,
+      startY: cy + h * 0.04,
+      endX: cx + w * 1.14,
+      endY: cy + h * 0.14,
+      startAngle: -52,
+      endAngle: -22,
+      scaleMul: 1.14,
+      zoomMul: 1.22,
+      tint: 0xddeacc,
+      depth: 97,
+      delayMs: 165,
+      durationMs: 830,
+    },
+    {
+      textureKey: 'curtain_frond_1',
+      flipX: false,
+      startX: cx - w * 0.14,
+      startY: cy - h * 0.16,
+      endX: cx - w * 0.96,
+      endY: cy - h * 1.05,
+      startAngle: 132,
+      endAngle: 98,
+      scaleMul: 1.16,
+      zoomMul: 1.24,
+      tint: 0xddeacc,
+      depth: 98,
+      delayMs: 195,
+      durationMs: 880,
+    },
+    {
+      textureKey: 'curtain_frond_1',
+      flipX: true,
+      startX: cx + w * 0.14,
+      startY: cy - h * 0.16,
+      endX: cx + w * 0.96,
+      endY: cy - h * 1.05,
+      startAngle: -132,
+      endAngle: -98,
+      scaleMul: 1.16,
+      zoomMul: 1.24,
+      tint: 0xddeacc,
+      depth: 99,
+      delayMs: 205,
+      durationMs: 890,
+    },
+
+    // Wave 1 — Front center-crossing layer (parts FIRST to reveal village center)
+    {
+      textureKey: 'curtain_frond_3',
+      flipX: false,
+      startX: cx - w * 0.11,
+      startY: cy + h * 0.14,
+      endX: cx - w * 1.05,
+      endY: cy + h * 0.86,
+      startAngle: 26,
+      endAngle: -6,
+      scaleMul: 1.12,
+      zoomMul: 1.2,
+      tint: 0xffffff,
+      depth: 100,
+      delayMs: 45,
+      durationMs: 710,
+    },
+    {
+      textureKey: 'curtain_frond_3',
+      flipX: true,
+      startX: cx + w * 0.11,
+      startY: cy + h * 0.14,
+      endX: cx + w * 1.05,
+      endY: cy + h * 0.86,
+      startAngle: -26,
+      endAngle: 6,
+      scaleMul: 1.12,
+      zoomMul: 1.2,
+      tint: 0xffffff,
+      depth: 101,
+      delayMs: 80,
+      durationMs: 740,
+    },
+    {
+      textureKey: 'curtain_frond_1',
+      flipX: false,
+      startX: cx + w * 0.02,
+      startY: cy + h * 0.24,
+      endX: cx - w * 0.06,
+      endY: cy + h * 1.18,
+      startAngle: -4,
+      endAngle: -28,
+      scaleMul: 1.15,
+      zoomMul: 1.22,
+      tint: 0xffffff,
+      depth: 102,
+      delayMs: 110,
+      durationMs: 780,
+    },
+  ];
+
+  return specs.map((s) => {
+    const targetPx = baseUnit * s.scaleMul;
+    return {
+      ...s,
+      originX: 0.5,
+      originY: 0.5,
+      targetPx,
+      startScale: 1,
+      endScale: s.zoomMul,
+    };
+  });
+}
+
+/**
  * Maps world coordinates (px) onto a square minimap canvas of `mapSize` px, clamped safely.
  */
 export function worldToMinimap(x, y, worldW = 3480, worldH = 3480, mapSize = 176) {

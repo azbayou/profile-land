@@ -105,7 +105,12 @@ export const ASSET_MANIFEST = {
   ui_character_select: { type: 'image', path: './assets/ui/character-select-screen.webp' },
   ui_talk_bubble: { type: 'image', path: './assets/ui/talk-bubble.webp' },
 
-  // Vertical Hanging Vine Curtain Halves — procedural
+  // Layered Pushing-Through-Foliage Opening Curtain Fronds
+  curtain_frond_1: { type: 'image', path: './assets/ui/curtain-frond-1.webp' },
+  curtain_frond_2: { type: 'image', path: './assets/ui/curtain-frond-2.webp' },
+  curtain_frond_3: { type: 'image', path: './assets/ui/curtain-frond-3.webp' },
+
+  // Vertical Hanging Vine Curtain Halves — procedural fallback
   vine_curtain_left: null,
   vine_curtain_right: null,
 };
