@@ -47,8 +47,7 @@ export const NPC_DIALOGUES = {
     speakerName: 'Fern',
     role: 'Villager',
     lines: [
-      'Sometimes spirit wisps drift near the ponds and the base of the Giant Tree, {playerName}.',
-      'Everything in the four main buildings syncs live with bay.is-a.dev, so you always see the latest updates.',
+      'Look, I picked some fruit from the forest. I ate some and it tasted delicious, but ugh... I think something is wrong with me.',
     ],
   },
   guard_1: {
