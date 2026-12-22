@@ -72,11 +72,14 @@ test('animal pens use 384x384 animated spritesheets', () => {
   }
 });
 
-test('male main character registers 256x384 front-walk spritesheet', () => {
-  const entry = ASSET_MANIFEST.player_1_walk_front;
-  assert.equal(entry?.type, 'spritesheet', 'Expected spritesheet for player_1_walk_front');
-  assert.equal(entry?.frameWidth, 256);
-  assert.equal(entry?.frameHeight, 384);
+test('both playable characters register 4-dir and select textures without legacy walk sheet', () => {
+  for (const prefix of ['player_1', 'player_2']) {
+    for (const suffix of ['', '_select', '_back', '_left', '_right']) {
+      const key = `${prefix}${suffix}`;
+      assert.equal(ASSET_MANIFEST[key]?.type, 'image', `Expected image for ${key}`);
+    }
+  }
+  assert.equal('player_1_walk_front' in ASSET_MANIFEST, false);
   assert.equal('player_2_walk_front' in ASSET_MANIFEST, false);
 });
 
