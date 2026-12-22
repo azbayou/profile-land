@@ -242,3 +242,88 @@ export function pickRandomGuardTiles(walkableGrid, blueprint, count = 6, rng = M
 
   return chosen;
 }
+
+export const LAKE_CENTERS = [
+  { x: 2560, y: 880 },
+  { x: 3300, y: 2190 },
+  { x: 180, y: 3060 },
+];
+
+function isInsideBuildingRect(x, y, blueprint, padding = 20) {
+  const tileSize = blueprint?.meta?.tileSize ?? 120;
+  for (const b of blueprint?.buildings ?? []) {
+    const r = b.renderRect || {
+      x: b.tileX * tileSize,
+      y: b.tileY * tileSize,
+      w: (b.footprint?.w ?? 3) * tileSize,
+      h: (b.footprint?.h ?? 3) * tileSize,
+    };
+    if (
+      x >= r.x - padding &&
+      x <= r.x + r.w + padding &&
+      y >= r.y - padding &&
+      y <= r.y + r.h + padding
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Computes world positions for elemental spirits:
+ * - Water spirits (`spirit_water`) are placed strictly around the 3 lakes (`LAKE_CENTERS`).
+ * - All other spirits are randomized across the map with clean spacing and avoiding main buildings.
+ */
+export function pickRandomSpiritPositions(spirits, blueprint, rng = Math.random) {
+  const worldW = blueprint?.meta?.worldWidth ?? 3480;
+  const worldH = blueprint?.meta?.worldHeight ?? 3480;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  const positions = new Array(spirits.length);
+  const placed = [];
+  let waterIdx = 0;
+
+  // First place water spirits around each of the 3 lakes
+  for (let i = 0; i < spirits.length; i += 1) {
+    const s = spirits[i];
+    if (s.spriteKey !== 'spirit_water') continue;
+    const lake = LAKE_CENTERS[waterIdx % LAKE_CENTERS.length];
+    waterIdx += 1;
+    const angle = rng() * Math.PI * 2;
+    const radius = 40 + rng() * 95;
+    const pos = {
+      x: clamp(Math.round(lake.x + Math.cos(angle) * radius), 60, worldW - 60),
+      y: clamp(Math.round(lake.y + Math.sin(angle) * radius), 60, worldH - 60),
+    };
+    positions[i] = pos;
+    placed.push(pos);
+  }
+
+  // Then place remaining spirits randomly across the map with spacing & building avoidance
+  const margin = 160;
+  for (let i = 0; i < spirits.length; i += 1) {
+    if (positions[i]) continue;
+    let chosen = null;
+    for (const minDist of [320, 200, 0]) {
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        const x = Math.round(margin + rng() * (worldW - margin * 2));
+        const y = Math.round(margin + rng() * (worldH - margin * 2));
+        if (isInsideBuildingRect(x, y, blueprint, 24)) continue;
+        if (minDist > 0 && placed.some((p) => Math.hypot(p.x - x, p.y - y) < minDist)) continue;
+        chosen = { x, y };
+        break;
+      }
+      if (chosen) break;
+    }
+    if (!chosen) {
+      const tileSize = blueprint?.meta?.tileSize ?? 120;
+      const fallback = tileToWorldCenter(spirits[i].tileX, spirits[i].tileY, tileSize);
+      chosen = { x: clamp(fallback.x, margin, worldW - margin), y: clamp(fallback.y, margin, worldH - margin) };
+    }
+    positions[i] = chosen;
+    placed.push(chosen);
+  }
+
+  return positions;
+}

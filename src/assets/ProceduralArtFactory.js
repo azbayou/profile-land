@@ -424,13 +424,14 @@ function registerSheetAnimations(scene, key, includeClimb = false) {
   });
 }
 
-function registerCreatureIdle(scene, key, frames = 4) {
+function registerCreatureIdle(scene, key, frames = 4, frameRate = 4.5) {
   const animKey = `${key}_idle`;
   if (!scene.textures.exists(key) || scene.anims.exists(animKey)) return;
+  const endFrame = Math.max(0, frames - 1);
   scene.anims.create({
     key: animKey,
-    frames: scene.anims.generateFrameNumbers(key, { start: 0, end: frames - 1 }),
-    frameRate: 4.5,
+    frames: scene.anims.generateFrameNumbers(key, { start: 0, end: endFrame }),
+    frameRate,
     repeat: -1,
   });
 }
@@ -509,6 +510,15 @@ export function ensureProceduralAssets(scene) {
       addCanvasSheet(scene, key, createSpiritSheet(kind), CREATURE_FRAME_W, CREATURE_FRAME_H);
     }
     registerCreatureIdle(scene, key, 4);
+  }
+
+  for (const key of ['spirit_fire', 'spirit_blue', 'spirit_wind', 'spirit_water']) {
+    if (scene.textures.exists(key)) {
+      const tex = scene.textures.get(key);
+      const names = tex?.getFrameNames?.() || [];
+      const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+      registerCreatureIdle(scene, key, frameCount, 8);
+    }
   }
 
   // Vertical hanging vine curtain halves

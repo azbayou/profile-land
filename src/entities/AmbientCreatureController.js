@@ -16,10 +16,13 @@ export class AmbientCreatureController {
 
   update(dtSeconds) {
     this.elapsed += dtSeconds;
+    let altitude = 0;
     if (this.config.type === 'spirit') {
-      this.sprite.y = this.baseY + Math.sin(this.elapsed * 2.2) * 5;
+      const wave = Math.sin(this.elapsed * 2.5);
+      this.sprite.y = this.baseY + wave * 8;
+      altitude = 0.15 + (1 - wave) * 0.12;
     }
     this.sprite.setDepth?.(this.baseY);
-    this.shadowSystem?.syncShadow(this.sprite, 0);
+    this.shadowSystem?.syncShadow(this.sprite, altitude);
   }
 }

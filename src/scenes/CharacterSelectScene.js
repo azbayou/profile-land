@@ -38,6 +38,7 @@ export class CharacterSelectScene extends Phaser.Scene {
     this.scale.on('resize', this.onResize);
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.onResize);
+      this._clearLayout();
       this._unmountNameInput();
     });
   }
@@ -79,8 +80,27 @@ export class CharacterSelectScene extends Phaser.Scene {
     }
   }
 
+  _ensureGlowTexture() {
+    if (this.textures.exists('ui_char_glow')) return;
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const c = size / 2;
+    const grad = ctx.createRadialGradient(c, c, size * 0.05, c, c, c);
+    grad.addColorStop(0, 'rgba(255, 246, 204, 0.95)');
+    grad.addColorStop(0.45, 'rgba(255, 217, 102, 0.58)');
+    grad.addColorStop(0.78, 'rgba(255, 217, 102, 0.16)');
+    grad.addColorStop(1, 'rgba(255, 217, 102, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    this.textures.addCanvas('ui_char_glow', canvas);
+  }
+
   _clearLayout() {
     for (const el of this.elements) {
+      this.tweens?.killTweensOf(el);
       el?.destroy();
     }
     this.elements = [];
@@ -140,6 +160,8 @@ export class CharacterSelectScene extends Phaser.Scene {
       this.elements.push(img);
     }
 
+    this._ensureGlowTexture();
+
     // Character previews filling the two illustrated wooden frames (no text labels, no green border)
     const slotViews = [];
     const targetScaleFor = (view) =>
@@ -161,8 +183,34 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     const syncSelectionState = () => {
       for (const v of slotViews) {
+        const isSelected = this.selectedKey === v.key;
         v.sprite.setAlpha(1);
         v.sprite.setScale(targetScaleFor(v));
+
+        this.tweens.killTweensOf(v.aura);
+        if (typeof v.sprite.preFX?.clear === 'function') {
+          v.sprite.preFX.clear();
+        }
+
+        if (isSelected) {
+          v.aura.setVisible(true);
+          v.aura.setAlpha(0.52);
+          v.aura.setScale(v.baseAuraScale * 0.96);
+          this.tweens.add({
+            targets: v.aura,
+            alpha: 0.85,
+            scale: v.baseAuraScale * 1.06,
+            duration: 1300,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+          if (typeof v.sprite.preFX?.addGlow === 'function') {
+            v.sprite.preFX.addGlow(0xffdf7a, 3.5, 0, false, 0.15, 12);
+          }
+        } else {
+          v.aura.setVisible(false);
+        }
       }
     };
 
@@ -181,6 +229,13 @@ export class CharacterSelectScene extends Phaser.Scene {
       const icx = ix0 + iw / 2;
       const icy = iy0 + ih / 2;
 
+      const baseAuraScale = (Math.min(iw, ih) * 1.18) / 256;
+      const aura = this.add
+        .image(icx, icy, 'ui_char_glow')
+        .setOrigin(0.5, 0.5)
+        .setScale(baseAuraScale)
+        .setVisible(false);
+
       const textureKey =
         slot.previewKey && this.textures.exists(slot.previewKey) ? slot.previewKey : slot.key;
       const sprite = this.add.sprite(icx, icy, textureKey, 0).setOrigin(0.5, 0.5);
@@ -195,7 +250,7 @@ export class CharacterSelectScene extends Phaser.Scene {
         sprite.play(walkKey);
       }
 
-      const view = { key: slot.key, sprite, baseScale };
+      const view = { key: slot.key, sprite, aura, baseScale, baseAuraScale };
       slotViews.push(view);
 
       const zone = this.add
@@ -215,7 +270,7 @@ export class CharacterSelectScene extends Phaser.Scene {
         pulseOnce(view);
       });
 
-      this.elements.push(sprite, zone);
+      this.elements.push(aura, sprite, zone);
     });
 
     syncSelectionState();

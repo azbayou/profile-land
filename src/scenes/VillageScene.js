@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
   buildWalkableGrid,
+  pickRandomSpiritPositions,
   tileToWorldCenter,
   worldToTile,
 } from '../core/BlueprintLoader.js';
@@ -316,11 +317,33 @@ export class VillageScene extends Phaser.Scene {
   }
 
   _renderAmbientCreatures() {
-    for (let i = 0; i < (this.blueprint.ambientCreatures || []).length; i += 1) {
-      const c = this.blueprint.ambientCreatures[i];
-      const pos = tileToWorldCenter(c.tileX, c.tileY, this.tileSize);
-      const sprite = this.add.sprite(pos.x, pos.y + 20, c.spriteKey, 0).setOrigin(0.5, 1);
-      sprite.setScale(c.type === 'monster' ? 1.05 : 0.92);
+    const TARGET_SPIRIT_HEIGHT = 54;
+    const allCreatures = this.blueprint.ambientCreatures || [];
+    const spirits = allCreatures.filter((c) => c.type === 'spirit');
+    const spiritPositions = pickRandomSpiritPositions(spirits, this.blueprint);
+    let spiritIdx = 0;
+
+    for (let i = 0; i < allCreatures.length; i += 1) {
+      const c = allCreatures[i];
+      let x;
+      let y;
+      if (c.type === 'spirit') {
+        const sp = spiritPositions[spiritIdx] || tileToWorldCenter(c.tileX, c.tileY, this.tileSize);
+        spiritIdx += 1;
+        x = sp.x;
+        y = sp.y;
+      } else {
+        const pos = tileToWorldCenter(c.tileX, c.tileY, this.tileSize);
+        x = pos.x;
+        y = pos.y + 20;
+      }
+
+      const sprite = this.add.sprite(x, y, c.spriteKey, 0).setOrigin(0.5, 1);
+      if (c.type === 'spirit' && sprite.height > 0) {
+        sprite.setScale(TARGET_SPIRIT_HEIGHT / sprite.height);
+      } else {
+        sprite.setScale(c.type === 'monster' ? 1.05 : 0.92);
+      }
       sprite.setDepth(sprite.y);
       this.shadowSystem.attachShadow(sprite, 10);
       this.creatures.push(
@@ -328,7 +351,7 @@ export class VillageScene extends Phaser.Scene {
           config: c,
           sprite,
           shadowSystem: this.shadowSystem,
-          phaseOffset: i * 0.9,
+          phaseOffset: i * 1.17,
         }),
       );
     }

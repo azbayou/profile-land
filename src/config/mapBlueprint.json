@@ -3649,35 +3649,99 @@
       "solid": false
     },
     {
-      "id": "spirit_1",
+      "id": "spirit_water_1",
       "type": "spirit",
       "tileX": 21,
       "tileY": 7,
-      "spriteKey": "spirit_wisp",
+      "spriteKey": "spirit_water",
       "solid": false
     },
     {
-      "id": "spirit_2",
+      "id": "spirit_water_2",
       "type": "spirit",
       "tileX": 27,
-      "tileY": 19,
-      "spriteKey": "spirit_leaf",
+      "tileY": 18,
+      "spriteKey": "spirit_water",
       "solid": false
     },
     {
-      "id": "spirit_3",
+      "id": "spirit_water_3",
       "type": "spirit",
-      "tileX": 3,
+      "tileX": 2,
       "tileY": 25,
-      "spriteKey": "spirit_wisp",
+      "spriteKey": "spirit_water",
       "solid": false
     },
     {
-      "id": "spirit_4",
+      "id": "spirit_fire_1",
       "type": "spirit",
-      "tileX": 25,
+      "tileX": 7,
+      "tileY": 11,
+      "spriteKey": "spirit_fire",
+      "solid": false
+    },
+    {
+      "id": "spirit_fire_2",
+      "type": "spirit",
+      "tileX": 18,
+      "tileY": 14,
+      "spriteKey": "spirit_fire",
+      "solid": false
+    },
+    {
+      "id": "spirit_fire_3",
+      "type": "spirit",
+      "tileX": 12,
+      "tileY": 22,
+      "spriteKey": "spirit_fire",
+      "solid": false
+    },
+    {
+      "id": "spirit_blue_1",
+      "type": "spirit",
+      "tileX": 13,
       "tileY": 7,
-      "spriteKey": "spirit_leaf",
+      "spriteKey": "spirit_blue",
+      "solid": false
+    },
+    {
+      "id": "spirit_blue_2",
+      "type": "spirit",
+      "tileX": 22,
+      "tileY": 13,
+      "spriteKey": "spirit_blue",
+      "solid": false
+    },
+    {
+      "id": "spirit_blue_3",
+      "type": "spirit",
+      "tileX": 6,
+      "tileY": 21,
+      "spriteKey": "spirit_blue",
+      "solid": false
+    },
+    {
+      "id": "spirit_wind_1",
+      "type": "spirit",
+      "tileX": 6,
+      "tileY": 6,
+      "spriteKey": "spirit_wind",
+      "solid": false
+    },
+    {
+      "id": "spirit_wind_2",
+      "type": "spirit",
+      "tileX": 15,
+      "tileY": 11,
+      "spriteKey": "spirit_wind",
+      "solid": false
+    },
+    {
+      "id": "spirit_wind_3",
+      "type": "spirit",
+      "tileX": 20,
+      "tileY": 21,
+      "spriteKey": "spirit_wind",
       "solid": false
     }
   ]

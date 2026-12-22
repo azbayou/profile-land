@@ -81,11 +81,15 @@ export const ASSET_MANIFEST = {
   guard_2: { type: 'image', path: './assets/npcs/guard-2.webp' },
   guard_3: { type: 'image', path: './assets/npcs/guard-3.webp' },
 
-  // Ambient Forest Monsters & Spirit Elements — procedural until supplied
+  // Ambient Forest Monsters & Elemental Spirits
   monster_slime: null,
   monster_shroom: null,
   spirit_wisp: null,
   spirit_leaf: null,
+  spirit_fire: { type: 'spritesheet', path: './assets/creatures/spirit-fire.webp', frameWidth: 128, frameHeight: 128 },
+  spirit_blue: { type: 'spritesheet', path: './assets/creatures/spirit-blue.webp', frameWidth: 128, frameHeight: 128 },
+  spirit_wind: { type: 'spritesheet', path: './assets/creatures/spirit-wind.webp', frameWidth: 128, frameHeight: 128 },
+  spirit_water: { type: 'spritesheet', path: './assets/creatures/spirit-water.webp', frameWidth: 128, frameHeight: 128 },
 
   // Custom Title, Character Select & NPC Talk UI Assets
   ui_menu_backdrop: { type: 'image', path: './assets/ui/menu-backdrop.webp' },

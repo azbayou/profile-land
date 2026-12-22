@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
+  LAKE_CENTERS,
   validateBlueprint,
   buildWalkableGrid,
   pickRandomGuardTiles,
+  pickRandomSpiritPositions,
   tileToWorldCenter,
   worldToTile,
   tileDistance,
@@ -118,4 +120,56 @@ test('all 5 market stalls have talkable dialogueId entries present in NPC_DIALOG
     const script = NPC_DIALOGUES[prop.dialogueId];
     assert.ok(script && Array.isArray(script.lines) && script.lines.length > 0, `missing dialogue script for ${prop.dialogueId}`);
   }
+});
+
+test('blueprint defines 3 duplicates of each elemental spirit (12 total)', () => {
+  const spirits = blueprint.ambientCreatures.filter((c) => c.type === 'spirit');
+  assert.equal(spirits.length, 12);
+  const counts = {};
+  for (const s of spirits) {
+    counts[s.spriteKey] = (counts[s.spriteKey] || 0) + 1;
+  }
+  assert.deepEqual(counts, {
+    spirit_fire: 3,
+    spirit_blue: 3,
+    spirit_wind: 3,
+    spirit_water: 3,
+  });
+});
+
+test('pickRandomSpiritPositions keeps water spirits around the 3 lakes and randomizes the rest', () => {
+  const spirits = blueprint.ambientCreatures.filter((c) => c.type === 'spirit');
+  const makeRng = (seed) => {
+    let s = seed;
+    return () => {
+      s = (s * 1664525 + 1013904223) % 4294967296;
+      return s / 4294967296;
+    };
+  };
+
+  const posA = pickRandomSpiritPositions(spirits, blueprint, makeRng(42));
+  const posB = pickRandomSpiritPositions(spirits, blueprint, makeRng(2025));
+
+  assert.equal(posA.length, spirits.length);
+  assert.equal(posB.length, spirits.length);
+
+  const nonWaterA = [];
+  const nonWaterB = [];
+
+  for (let i = 0; i < spirits.length; i += 1) {
+    const s = spirits[i];
+    const pA = posA[i];
+    const pB = posB[i];
+    assert.ok(pA.x >= 0 && pA.x <= blueprint.meta.worldWidth);
+    assert.ok(pA.y >= 0 && pA.y <= blueprint.meta.worldHeight);
+    if (s.spriteKey === 'spirit_water') {
+      const minLakeDist = Math.min(...LAKE_CENTERS.map((l) => Math.hypot(pA.x - l.x, pA.y - l.y)));
+      assert.ok(minLakeDist <= 160, `water spirit ${s.id} too far from any lake: ${minLakeDist.toFixed(1)}px`);
+    } else {
+      nonWaterA.push(pA);
+      nonWaterB.push(pB);
+    }
+  }
+
+  assert.notDeepEqual(nonWaterA, nonWaterB, 'different rng seeds should randomize non-water spirit positions');
 });
