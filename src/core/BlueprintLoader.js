@@ -324,8 +324,19 @@ export function pickRandomSpiritPositions(spirits, blueprint, rng = Math.random)
   const placed = [];
   let waterIdx = 0;
 
-  // First place water spirits cleanly over/around each of the 3 lakes
+  // Honor explicit fixed worldPos coordinates from the blueprint denah
   for (let i = 0; i < spirits.length; i += 1) {
+    const s = spirits[i];
+    if (s.worldPos && Number.isFinite(s.worldPos.x) && Number.isFinite(s.worldPos.y)) {
+      const pos = { x: Math.round(s.worldPos.x), y: Math.round(s.worldPos.y) };
+      positions[i] = pos;
+      placed.push(pos);
+    }
+  }
+
+  // Place remaining water spirits cleanly over/around each of the 3 lakes
+  for (let i = 0; i < spirits.length; i += 1) {
+    if (positions[i]) continue;
     const s = spirits[i];
     if (s.spriteKey !== 'spirit_water') continue;
     const lake = LAKE_CENTERS[waterIdx % LAKE_CENTERS.length];

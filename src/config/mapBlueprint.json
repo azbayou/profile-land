@@ -4739,24 +4739,37 @@
     {
       "id": "spirit_fire_1",
       "type": "spirit",
-      "tileX": 7,
-      "tileY": 11,
+      "tileX": 0,
+      "tileY": 3,
+      "worldPos": {
+        "x": 36,
+        "y": 427
+      },
+      "depthOffset": 500,
       "spriteKey": "spirit_fire",
       "solid": false
     },
     {
       "id": "spirit_fire_2",
       "type": "spirit",
-      "tileX": 18,
-      "tileY": 14,
+      "tileX": 3,
+      "tileY": 15,
+      "worldPos": {
+        "x": 450,
+        "y": 1901
+      },
       "spriteKey": "spirit_fire",
       "solid": false
     },
     {
       "id": "spirit_fire_3",
       "type": "spirit",
-      "tileX": 12,
-      "tileY": 22,
+      "tileX": 10,
+      "tileY": 19,
+      "worldPos": {
+        "x": 1224,
+        "y": 2394
+      },
       "spriteKey": "spirit_fire",
       "solid": false
     },
@@ -4764,47 +4777,85 @@
       "id": "spirit_blue_1",
       "type": "spirit",
       "tileX": 13,
-      "tileY": 7,
+      "tileY": 0,
+      "worldPos": {
+        "x": 1638,
+        "y": 66
+      },
       "spriteKey": "spirit_blue",
       "solid": false
     },
     {
       "id": "spirit_blue_2",
       "type": "spirit",
-      "tileX": 22,
-      "tileY": 13,
+      "tileX": 14,
+      "tileY": 11,
+      "worldPos": {
+        "x": 1756,
+        "y": 1393
+      },
       "spriteKey": "spirit_blue",
       "solid": false
     },
     {
       "id": "spirit_blue_3",
       "type": "spirit",
-      "tileX": 6,
-      "tileY": 21,
+      "tileX": 2,
+      "tileY": 22,
+      "worldPos": {
+        "x": 342,
+        "y": 2748
+      },
+      "depthOffset": 60,
+      "spriteKey": "spirit_blue",
+      "solid": false
+    },
+    {
+      "id": "spirit_blue_4",
+      "type": "spirit",
+      "tileX": 15,
+      "tileY": 22,
+      "worldPos": {
+        "x": 1875,
+        "y": 2743
+      },
       "spriteKey": "spirit_blue",
       "solid": false
     },
     {
       "id": "spirit_wind_1",
       "type": "spirit",
-      "tileX": 6,
-      "tileY": 6,
+      "tileX": 11,
+      "tileY": 4,
+      "worldPos": {
+        "x": 1382,
+        "y": 561
+      },
       "spriteKey": "spirit_wind",
       "solid": false
     },
     {
       "id": "spirit_wind_2",
       "type": "spirit",
-      "tileX": 15,
-      "tileY": 11,
+      "tileX": 24,
+      "tileY": 2,
+      "worldPos": {
+        "x": 2960,
+        "y": 333
+      },
+      "depthOffset": 620,
       "spriteKey": "spirit_wind",
       "solid": false
     },
     {
       "id": "spirit_wind_3",
       "type": "spirit",
-      "tileX": 20,
-      "tileY": 21,
+      "tileX": 24,
+      "tileY": 22,
+      "worldPos": {
+        "x": 2941,
+        "y": 2735
+      },
       "spriteKey": "spirit_wind",
       "solid": false
     }

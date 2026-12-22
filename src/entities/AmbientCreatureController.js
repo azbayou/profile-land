@@ -22,7 +22,7 @@ export class AmbientCreatureController {
       this.sprite.y = this.baseY + wave * 8;
       altitude = 0.15 + (1 - wave) * 0.12;
     }
-    this.sprite.setDepth?.(this.baseY);
+    this.sprite.setDepth?.(this.baseY + (this.config.depthOffset || 0));
     this.shadowSystem?.syncShadow(this.sprite, altitude);
   }
 }

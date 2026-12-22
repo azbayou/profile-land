@@ -122,22 +122,28 @@ test('all 5 market stalls have talkable dialogueId entries present in NPC_DIALOG
   }
 });
 
-test('blueprint defines 3 duplicates of each elemental spirit (12 total)', () => {
+test('blueprint defines 13 elemental spirits matching the user denah (3 fire, 4 blue, 3 wind, 3 water)', () => {
   const spirits = blueprint.ambientCreatures.filter((c) => c.type === 'spirit');
-  assert.equal(spirits.length, 12);
+  assert.equal(spirits.length, 13);
   const counts = {};
   for (const s of spirits) {
     counts[s.spriteKey] = (counts[s.spriteKey] || 0) + 1;
+    if (s.spriteKey !== 'spirit_water') {
+      assert.ok(
+        s.worldPos && Number.isFinite(s.worldPos.x) && Number.isFinite(s.worldPos.y),
+        `missing fixed worldPos on ${s.id}`,
+      );
+    }
   }
   assert.deepEqual(counts, {
     spirit_fire: 3,
-    spirit_blue: 3,
+    spirit_blue: 4,
     spirit_wind: 3,
     spirit_water: 3,
   });
 });
 
-test('pickRandomSpiritPositions keeps water spirits around the 3 lakes and randomizes the rest', () => {
+test('pickRandomSpiritPositions respects fixed worldPos, keeps water spirits near lakes, and randomizes unpinned spirits safely', () => {
   const spirits = blueprint.ambientCreatures.filter((c) => c.type === 'spirit');
   const makeRng = (seed) => {
     let s = seed;
@@ -148,30 +154,29 @@ test('pickRandomSpiritPositions keeps water spirits around the 3 lakes and rando
   };
 
   const posA = pickRandomSpiritPositions(spirits, blueprint, makeRng(42));
-  const posB = pickRandomSpiritPositions(spirits, blueprint, makeRng(2025));
-
   assert.equal(posA.length, spirits.length);
-  assert.equal(posB.length, spirits.length);
-
-  const nonWaterA = [];
-  const nonWaterB = [];
 
   for (let i = 0; i < spirits.length; i += 1) {
     const s = spirits[i];
     const pA = posA[i];
-    const pB = posB[i];
     assert.ok(pA.x >= 0 && pA.x <= blueprint.meta.worldWidth);
     assert.ok(pA.y >= 0 && pA.y <= blueprint.meta.worldHeight);
     if (s.spriteKey === 'spirit_water') {
       const minLakeDist = Math.min(...LAKE_CENTERS.map((l) => Math.hypot(pA.x - l.x, pA.y - l.y)));
       assert.ok(minLakeDist <= 160, `water spirit ${s.id} too far from any lake: ${minLakeDist.toFixed(1)}px`);
     } else {
-      nonWaterA.push(pA);
-      nonWaterB.push(pB);
+      assert.deepEqual(pA, s.worldPos, `pinned spirit ${s.id} must honor fixed worldPos`);
     }
   }
 
-  assert.notDeepEqual(nonWaterA, nonWaterB, 'different rng seeds should randomize non-water spirit positions');
+  // Also verify unpinned non-water spirits still randomize cleanly clear of assets
+  const unpinned = [
+    { id: 'tmp_fire_1', type: 'spirit', tileX: 10, tileY: 10, spriteKey: 'spirit_fire' },
+    { id: 'tmp_wind_1', type: 'spirit', tileX: 15, tileY: 10, spriteKey: 'spirit_wind' },
+  ];
+  const uA = pickRandomSpiritPositions(unpinned, blueprint, makeRng(1));
+  const uB = pickRandomSpiritPositions(unpinned, blueprint, makeRng(999));
+  assert.notDeepEqual(uA, uB, 'unpinned spirits should randomize across different rng seeds');
 });
 
 test('bottom forest rows 24..28 are fully blocked and populated with tree/rock props', () => {
@@ -190,8 +195,13 @@ test('bottom forest rows 24..28 are fully blocked and populated with tree/rock p
   assert.ok(forestProps.every((p) => p.solid === true), 'all forest props must be solid');
 });
 
-test('pickRandomSpiritPositions keeps non-water spirits clear of all assets, guards, monsters, and bottom forest', () => {
-  const spirits = blueprint.ambientCreatures.filter((c) => c.type === 'spirit');
+test('pickRandomSpiritPositions keeps unpinned non-water spirits clear of all assets, guards, monsters, and bottom forest', () => {
+  const unpinnedSpirits = [
+    { id: 'u_fire_1', type: 'spirit', tileX: 10, tileY: 10, spriteKey: 'spirit_fire' },
+    { id: 'u_fire_2', type: 'spirit', tileX: 12, tileY: 10, spriteKey: 'spirit_fire' },
+    { id: 'u_blue_1', type: 'spirit', tileX: 14, tileY: 10, spriteKey: 'spirit_blue' },
+    { id: 'u_wind_1', type: 'spirit', tileX: 16, tileY: 10, spriteKey: 'spirit_wind' },
+  ];
   const makeRng = (seed) => {
     let s = seed;
     return () => {
@@ -210,10 +220,9 @@ test('pickRandomSpiritPositions keeps non-water spirits clear of all assets, gua
   ];
 
   for (const seed of [1, 42, 777, 12345, 99999]) {
-    const positions = pickRandomSpiritPositions(spirits, blueprint, makeRng(seed));
-    for (let i = 0; i < spirits.length; i += 1) {
-      const s = spirits[i];
-      if (s.spriteKey === 'spirit_water') continue;
+    const positions = pickRandomSpiritPositions(unpinnedSpirits, blueprint, makeRng(seed));
+    for (let i = 0; i < unpinnedSpirits.length; i += 1) {
+      const s = unpinnedSpirits[i];
       const p = positions[i];
       assert.ok(p.y < 24 * blueprint.meta.tileSize, `seed=${seed} spirit ${s.id} entered bottom forest: y=${p.y}`);
       const visualBox = { x: p.x - 30, y: p.y - 64, w: 60, h: 64 };
