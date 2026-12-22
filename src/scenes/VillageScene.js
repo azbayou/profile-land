@@ -468,6 +468,10 @@ export class VillageScene extends Phaser.Scene {
 
   _renderPlayer() {
     const TARGET_PLAYER_HEIGHT = 112;
+    const targetPlayerHeight =
+      this.selectedCharacterKey === 'player_2'
+        ? Math.round(TARGET_PLAYER_HEIGHT * 0.75)
+        : TARGET_PLAYER_HEIGHT;
     const spawn = tileToWorldCenter(
       this.blueprint.playerSpawn.tileX,
       this.blueprint.playerSpawn.tileY,
@@ -475,13 +479,13 @@ export class VillageScene extends Phaser.Scene {
     );
     this.playerSprite = this.add.sprite(spawn.x, spawn.y + 24, this.selectedCharacterKey, 0).setOrigin(0.5, 1);
     if (this.playerSprite.height > 0) {
-      this.playerSprite.setScale(TARGET_PLAYER_HEIGHT / this.playerSprite.height);
+      this.playerSprite.setScale(targetPlayerHeight / this.playerSprite.height);
     }
     this.playerSprite.setDepth(this.playerSprite.y);
     this.shadowSystem.attachShadow(this.playerSprite, 10);
 
     // Floating parchment-and-ink pill nameplate matching the Talk button style
-    this.playerNameOffsetY = (this.playerSprite.displayHeight || TARGET_PLAYER_HEIGHT) + 22;
+    this.playerNameOffsetY = (this.playerSprite.displayHeight || targetPlayerHeight) + 22;
     const nameText = this.add
       .text(0, 0, this.playerName, {
         fontFamily: 'system-ui, -apple-system, sans-serif',
