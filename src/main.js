@@ -92,25 +92,6 @@ game.events.on('portfolio:updated', (freshData) => {
   }
 });
 
-// Landscape fullscreen lock helper & responsive orientation refresh
-async function tryLockLandscapeFullscreen() {
-  try {
-    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-      await document.documentElement.requestFullscreen();
-    }
-  } catch {
-    // Fullscreen may be unavailable or denied on some browsers (e.g. iOS Safari).
-  }
-  try {
-    await screen.orientation?.lock?.('landscape');
-  } catch {
-    // Orientation lock is optional; CSS rotate overlay handles unsupported devices.
-  }
-  game.scale.refresh();
-}
-
-document.getElementById('force-landscape-btn')?.addEventListener('click', tryLockLandscapeFullscreen);
-
 const onOrientationResize = () => {
   setTimeout(() => game.scale.refresh(), 120);
 };

@@ -1,20 +1,118 @@
 import { tileDistance } from './BlueprintLoader.js';
 
 /**
- * Adaptive zoom curve: ~0.9–1.0 on desktop (>= 1024px) and ~0.55–0.78 on narrower mobile screens.
+ * True only for full desktop viewports (guards short mobile landscape screens like 844x390).
+ */
+export function isDesktopViewport(viewportWidth, viewportHeight = 800) {
+  return (Number(viewportWidth) || 0) >= 1024 && (Number(viewportHeight) || 0) >= 600;
+}
+
+/**
+ * Adaptive zoom curve:
+ * - Desktop (>= 1024x600): ~0.90–1.00
+ * - Mobile Landscape (width >= height): ~0.88–0.92 (exact 0.90 at 844x390)
+ * - Mobile Portrait (height > width): ~0.80–0.86 (clear faces + Townhall framing)
  */
 export function computeResponsiveZoom(viewportWidth, viewportHeight = 800) {
   const w = Math.max(320, Number(viewportWidth) || 320);
   const h = Math.max(320, Number(viewportHeight) || 320);
-  const limiting = Math.min(w, h * 1.35);
 
-  if (w >= 1024) {
-    const t = Math.min(1, (limiting - 720) / 720);
+  if (isDesktopViewport(w, h)) {
+    const limiting = Math.min(w, h * 1.35);
+    const t = Math.min(1, Math.max(0, (limiting - 720) / 720));
     return Number((0.9 + t * 0.1).toFixed(2));
   }
 
-  const t = Math.max(0, Math.min(1, (w - 360) / (1023 - 360)));
-  return Number((0.58 + t * 0.2).toFixed(2));
+  if (h > w) {
+    const t = Math.max(0, Math.min(1, (w - 340) / 220));
+    return Number((0.81 + t * 0.04).toFixed(2));
+  }
+
+  const t = Math.max(0, Math.min(1, (w - 640) / 380));
+  return Number((0.88 + t * 0.04).toFixed(2));
+}
+
+/**
+ * Computes responsive card bounds for Title and Character Select scenes across
+ * desktop, mobile landscape, and mobile portrait viewports.
+ */
+export function computeMenuCardLayout(
+  viewportWidth,
+  viewportHeight,
+  artWidth,
+  artHeight,
+  kind = 'title',
+) {
+  const w = Math.max(320, Number(viewportWidth) || 320);
+  const h = Math.max(320, Number(viewportHeight) || 320);
+  const aw = Math.max(1, Number(artWidth) || 1);
+  const ah = Math.max(1, Number(artHeight) || 1);
+  const isDesktop = isDesktopViewport(w, h);
+  const isPortrait = h > w;
+
+  let maxW;
+  let maxH;
+  let cy;
+  if (isDesktop) {
+    maxW = Math.max(320, Math.min(w * 0.34, 480));
+    maxH = h * (kind === 'select' ? 0.54 : 0.36);
+    cy = h * 0.5;
+  } else if (isPortrait) {
+    maxW = w * (kind === 'select' ? 0.93 : 0.92);
+    maxH = h * (kind === 'select' ? 0.68 : 0.56);
+    cy = h * (kind === 'select' ? 0.43 : 0.47);
+  } else {
+    maxW = w * (kind === 'select' ? 0.78 : 0.72);
+    maxH = h * (kind === 'select' ? 0.88 : 0.74);
+    cy = h * (kind === 'select' ? 0.5 : 0.455);
+  }
+
+  const scale = Math.min(maxW / aw, maxH / ah);
+  const width = aw * scale;
+  const height = ah * scale;
+  const cx = w / 2;
+  return {
+    width,
+    height,
+    x: cx - width / 2,
+    y: cy - height / 2,
+    cx,
+    cy,
+    scale,
+    isDesktop,
+    isPortrait,
+  };
+}
+
+/**
+ * Minimap defaults open on full desktops and collapsed on phones (portrait & landscape).
+ */
+export function shouldDefaultMinimapOpen(viewportWidth, viewportHeight = 800) {
+  return isDesktopViewport(viewportWidth, viewportHeight);
+}
+
+/**
+ * Active bottom-left touch region where first thumb press spawns the floating analog joystick.
+ */
+export function isPointInJoystickZone(x, y, viewportWidth, viewportHeight) {
+  const vw = Math.max(1, Number(viewportWidth) || 1);
+  const vh = Math.max(1, Number(viewportHeight) || 1);
+  const isPortrait = vh > vw;
+  const maxX = vw * (isPortrait ? 0.64 : 0.46);
+  const minY = vh * (isPortrait ? 0.54 : 0.42);
+  return x >= 0 && x <= maxX && y >= minY && y <= vh;
+}
+
+/**
+ * Keeps the spawned floating analog ring fully inside the visible viewport edges.
+ */
+export function clampFloatingJoystickOrigin(x, y, viewportWidth, viewportHeight, margin = 56) {
+  const vw = Math.max(margin * 2, Number(viewportWidth) || margin * 2);
+  const vh = Math.max(margin * 2, Number(viewportHeight) || margin * 2);
+  return {
+    x: Math.round(Math.max(margin, Math.min(vw - margin, x))),
+    y: Math.round(Math.max(margin, Math.min(vh - margin, y))),
+  };
 }
 
 /**

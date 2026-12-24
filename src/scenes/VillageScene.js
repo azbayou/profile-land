@@ -85,6 +85,13 @@ export class VillageScene extends Phaser.Scene {
     });
 
     this.onResize = (gameSize) => {
+      const isPortrait = gameSize.height > gameSize.width;
+      const orientationChanged = isPortrait !== this._wasPortrait;
+      this._wasPortrait = isPortrait;
+      if (orientationChanged || !this.hasCustomZoom) {
+        this.hasCustomZoom = false;
+        this.targetZoom = computeResponsiveZoom(gameSize.width, gameSize.height);
+      }
       this.targetZoom = clampCameraZoom(
         this.targetZoom || computeResponsiveZoom(gameSize.width, gameSize.height),
         gameSize.width,
@@ -696,6 +703,8 @@ export class VillageScene extends Phaser.Scene {
   _setupCamera() {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, this.worldW, this.worldH);
+    this.hasCustomZoom = false;
+    this._wasPortrait = this.scale.height > this.scale.width;
     this.targetZoom = clampCameraZoom(
       computeResponsiveZoom(this.scale.width, this.scale.height),
       this.scale.width,
@@ -711,6 +720,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   _adjustZoom(delta) {
+    this.hasCustomZoom = true;
     const base = this.targetZoom ?? this.cameras.main.zoom;
     this.targetZoom = clampCameraZoom(
       base + delta,
@@ -722,6 +732,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   _resetZoom() {
+    this.hasCustomZoom = false;
     this.targetZoom = clampCameraZoom(
       computeResponsiveZoom(this.scale.width, this.scale.height),
       this.scale.width,

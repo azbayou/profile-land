@@ -2,8 +2,12 @@ import Phaser from 'phaser';
 import { buildProfileExitUrl, resolveSavedTheme } from '../core/cloudTransition.js';
 import { LeafGustOverlay } from '../core/LeafGustOverlay.js';
 import {
+  clampFloatingJoystickOrigin,
   computeNearCharacterAnchor,
   findMinimapLandmarkAt,
+  isPointInJoystickZone,
+  isPointerOverUI,
+  shouldDefaultMinimapOpen,
   worldToMinimap,
 } from '../core/viewport.js';
 
@@ -216,6 +220,7 @@ export class HudScene extends Phaser.Scene {
         cancelAnimationFrame(this.minimapRafId);
         this.minimapRafId = null;
       }
+      this._destroyJoystick?.();
       this.leafGustOverlay?.destroy();
       this.root?.remove();
     });
@@ -352,8 +357,8 @@ export class HudScene extends Phaser.Scene {
     };
     this.minimapImg.src = './assets/map/base-map.webp';
 
-    // Open by default on desktop, collapsed on narrow mobile screens
-    this.isMinimapOpen = window.innerWidth >= 640;
+    // Open by default on full desktop, collapsed on phones (portrait & landscape)
+    this.isMinimapOpen = shouldDefaultMinimapOpen(window.innerWidth, window.innerHeight);
     this._setMinimapOpen(this.isMinimapOpen);
 
     // Gentle pulse loop for the player marker when visible
@@ -517,62 +522,108 @@ export class HudScene extends Phaser.Scene {
   }
 
   _setupJoystick() {
-    const isTouch =
+    const isTouchDevice =
       window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
-    if (!isTouch) return;
 
     const base = document.createElement('div');
-    base.className = 'hud-joystick rpg-interactive';
+    base.className = 'hud-joystick-floating';
+    base.setAttribute('aria-hidden', 'true');
+
+    for (const dir of ['up', 'down', 'left', 'right']) {
+      const tick = document.createElement('span');
+      tick.className = `hud-joy-tick hud-joy-tick-${dir}`;
+      base.appendChild(tick);
+    }
+
     const knob = document.createElement('div');
     knob.className = 'hud-joystick-knob';
     base.appendChild(knob);
     this.root.appendChild(base);
 
     const maxRadius = 38;
+    const dragThreshold = 6;
     let activePointerId = null;
+    let originX = 0;
+    let originY = 0;
+    let hasDragged = false;
 
     const emitVec = (x, y) => {
       this.scene.get('VillageScene')?.events.emit('hud:joystick', { x, y });
     };
 
-    const updateKnob = (clientX, clientY) => {
-      const rect = base.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
+    const isUiBlocked = () =>
+      Boolean(
+        this.uiHooks.isPortfolioOpen?.() ||
+          this.uiHooks.isDialogueOpen?.() ||
+          this.uiHooks.isExitConfirmOpen?.(),
+      );
+
+    const onPointerDown = (e) => {
+      if (activePointerId !== null) return;
+      const isTouchPointer = e.pointerType === 'touch' || e.pointerType === 'pen';
+      if (!isTouchPointer && !isTouchDevice) return;
+      if (isUiBlocked() || isPointerOverUI(e.target)) return;
+      if (!isPointInJoystickZone(e.clientX, e.clientY, window.innerWidth, window.innerHeight)) {
+        return;
+      }
+
+      const origin = clampFloatingJoystickOrigin(
+        e.clientX,
+        e.clientY,
+        window.innerWidth,
+        window.innerHeight,
+        56,
+      );
+      activePointerId = e.pointerId;
+      originX = origin.x;
+      originY = origin.y;
+      hasDragged = false;
+
+      base.style.left = `${originX}px`;
+      base.style.top = `${originY}px`;
+      knob.style.transform = 'translate(0px, 0px)';
+      base.classList.add('is-visible');
+    };
+
+    const onPointerMove = (e) => {
+      if (e.pointerId !== activePointerId) return;
+      let dx = e.clientX - originX;
+      let dy = e.clientY - originY;
       const dist = Math.hypot(dx, dy);
+      if (dist >= dragThreshold) {
+        hasDragged = true;
+      }
       if (dist > maxRadius) {
         dx = (dx / dist) * maxRadius;
         dy = (dy / dist) * maxRadius;
       }
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      emitVec(dx / maxRadius, dy / maxRadius);
+      if (hasDragged) {
+        emitVec(dx / maxRadius, dy / maxRadius);
+      }
     };
 
-    base.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      activePointerId = e.pointerId;
-      base.setPointerCapture?.(e.pointerId);
-      updateKnob(e.clientX, e.clientY);
-    });
-
-    base.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== activePointerId) return;
-      e.stopPropagation();
-      e.preventDefault();
-      updateKnob(e.clientX, e.clientY);
-    });
-
-    const reset = (e) => {
+    const onPointerEnd = (e) => {
       if (e.pointerId !== activePointerId) return;
       activePointerId = null;
+      hasDragged = false;
+      base.classList.remove('is-visible');
       knob.style.transform = 'translate(0px, 0px)';
       emitVec(0, 0);
     };
 
-    base.addEventListener('pointerup', reset);
-    base.addEventListener('pointercancel', reset);
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerEnd, { passive: true });
+    window.addEventListener('pointercancel', onPointerEnd, { passive: true });
+
+    this._destroyJoystick = () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+      base.remove();
+      this._destroyJoystick = null;
+    };
   }
 }

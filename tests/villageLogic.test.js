@@ -7,7 +7,9 @@ import {
 } from '../src/core/LeafGustOverlay.js';
 import {
   clampCameraZoom,
+  clampFloatingJoystickOrigin,
   computeFrondCurtainLayout,
+  computeMenuCardLayout,
   computeNearCharacterAnchor,
   computeResponsiveZoom,
   computeTreeSwayConfig,
@@ -18,11 +20,14 @@ import {
   formatBuildingButtonLabel,
   formatBuildingSignpostLabel,
   formatDialogueLines,
+  isDesktopViewport,
   isInteractKeyCode,
   isNearExitTree,
+  isPointInJoystickZone,
   isPointerOverUI,
   isSwayingTreePropKey,
   sanitizePlayerName,
+  shouldDefaultMinimapOpen,
   worldToMinimap,
 } from '../src/core/viewport.js';
 
@@ -47,8 +52,34 @@ test('computeResponsiveZoom stays inside desktop and mobile ranges', () => {
   const mobilePortrait = computeResponsiveZoom(390, 844);
   const mobileLandscape = computeResponsiveZoom(844, 390);
   assert.ok(desktop >= 0.9 && desktop <= 1.05, `desktop=${desktop}`);
-  assert.ok(mobilePortrait >= 0.55 && mobilePortrait <= 0.78, `mobilePortrait=${mobilePortrait}`);
-  assert.ok(mobileLandscape >= 0.55 && mobileLandscape <= 0.78, `mobileLandscape=${mobileLandscape}`);
+  assert.equal(mobilePortrait, 0.82, `mobilePortrait=${mobilePortrait}`);
+  assert.equal(mobileLandscape, 0.9, `mobileLandscape=${mobileLandscape}`);
+});
+
+test('adaptive menu layout, minimap default, and floating joystick zone helpers', () => {
+  assert.equal(isDesktopViewport(1440, 900), true);
+  assert.equal(isDesktopViewport(844, 390), false);
+  assert.equal(isDesktopViewport(390, 844), false);
+
+  assert.equal(shouldDefaultMinimapOpen(1440, 900), true);
+  assert.equal(shouldDefaultMinimapOpen(844, 390), false);
+  assert.equal(shouldDefaultMinimapOpen(390, 844), false);
+
+  const titleLand = computeMenuCardLayout(844, 390, 1265, 763, 'title');
+  const selectLand = computeMenuCardLayout(844, 390, 839, 791, 'select');
+  assert.ok(titleLand.height >= 260, `titleLand.height=${titleLand.height}`);
+  assert.ok(selectLand.height >= 320, `selectLand.height=${selectLand.height}`);
+
+  const titlePort = computeMenuCardLayout(390, 844, 1265, 763, 'title');
+  assert.ok(titlePort.width >= 340 && titlePort.isPortrait);
+
+  assert.equal(isPointInJoystickZone(120, 310, 844, 390), true);
+  assert.equal(isPointInJoystickZone(700, 310, 844, 390), false);
+  assert.equal(isPointInJoystickZone(150, 700, 390, 844), true);
+  assert.equal(isPointInJoystickZone(150, 200, 390, 844), false);
+
+  assert.deepEqual(clampFloatingJoystickOrigin(10, 385, 844, 390, 56), { x: 56, y: 334 });
+  assert.deepEqual(clampFloatingJoystickOrigin(200, 260, 844, 390, 56), { x: 200, y: 260 });
 });
 
 test('isPointerOverUI detects interactive overlay elements', () => {

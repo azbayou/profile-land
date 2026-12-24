@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
+import { computeMenuCardLayout } from '../core/viewport.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -31,7 +32,7 @@ export class TitleScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2;
     const cy = height / 2;
-    const isDesktop = width >= 820;
+    const isPortrait = height > width;
 
     // Blurred village backdrop filling 100% of the viewport
     if (this.textures.exists('ui_menu_backdrop')) {
@@ -46,15 +47,14 @@ export class TitleScene extends Phaser.Scene {
 
     if (this.textures.exists('ui_title_screen')) {
       const img = this.add.image(cx, cy, 'ui_title_screen').setOrigin(0.5);
-      const maxW = isDesktop ? Math.max(320, Math.min(width * 0.34, 480)) : width * 0.88;
-      const maxH = isDesktop ? height * 0.36 : height * 0.56;
-      const fitScale = Math.min(maxW / img.width, maxH / img.height);
-      img.setScale(fitScale);
+      const layout = computeMenuCardLayout(width, height, img.width, img.height, 'title');
+      img.setPosition(layout.cx, layout.cy);
+      img.setScale(layout.scale);
 
-      const imgW = img.width * fitScale;
-      const imgH = img.height * fitScale;
-      const imgX = cx - imgW / 2;
-      const imgY = cy - imgH / 2;
+      const imgW = layout.width;
+      const imgH = layout.height;
+      const imgX = layout.x;
+      const imgY = layout.y;
 
       this.elements.push(img);
 
@@ -85,13 +85,13 @@ export class TitleScene extends Phaser.Scene {
 
     // Subtle classic portfolio link at bottom edge
     const classicLink = this.add
-      .text(cx, height - 16, 'Classic Portfolio (bay.is-a.dev) ↗', {
+      .text(cx, height - (isPortrait ? 26 : 12), 'Classic Portfolio (bay.is-a.dev) ↗', {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',
         color: '#4a2f1a',
         backgroundColor: '#f7ebd1',
-        padding: { x: 10, y: 4 },
+        padding: { x: 12, y: 5 },
       })
       .setOrigin(0.5, 1)
       .setInteractive({ useHandCursor: true });

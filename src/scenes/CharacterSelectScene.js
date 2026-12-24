@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { sanitizePlayerName } from '../core/viewport.js';
+import { computeMenuCardLayout, sanitizePlayerName } from '../core/viewport.js';
 
 const CHARACTER_SLOTS = [
   {
@@ -126,7 +126,6 @@ export class CharacterSelectScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2;
     const cy = height / 2;
-    const isDesktop = width >= 820;
 
     // Blurred village backdrop filling 100% of the viewport
     if (this.textures.exists('ui_menu_backdrop')) {
@@ -140,25 +139,19 @@ export class CharacterSelectScene extends Phaser.Scene {
     }
 
     const hasArt = this.textures.exists('ui_character_select');
-    let imgW = isDesktop ? Math.max(320, Math.min(width * 0.34, 480)) : width * 0.9;
-    let imgH = isDesktop ? height * 0.54 : height * 0.78;
-    let imgX = cx - imgW / 2;
-    let imgY = cy - imgH / 2;
-
+    let layout = computeMenuCardLayout(width, height, 839, 791, 'select');
     if (hasArt) {
       const img = this.add.image(cx, cy, 'ui_character_select').setOrigin(0.5);
-      const maxW = isDesktop ? Math.max(320, Math.min(width * 0.34, 480)) : width * 0.9;
-      const maxH = isDesktop ? height * 0.54 : height * 0.78;
-      const fitScale = Math.min(maxW / img.width, maxH / img.height);
-      img.setScale(fitScale);
-
-      imgW = img.width * fitScale;
-      imgH = img.height * fitScale;
-      imgX = cx - imgW / 2;
-      imgY = cy - imgH / 2;
-
+      layout = computeMenuCardLayout(width, height, img.width, img.height, 'select');
+      img.setPosition(layout.cx, layout.cy);
+      img.setScale(layout.scale);
       this.elements.push(img);
     }
+
+    const imgW = layout.width;
+    const imgH = layout.height;
+    const imgX = layout.x;
+    const imgY = layout.y;
 
     this._ensureGlowTexture();
 
@@ -285,7 +278,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       this.nameInput.style.top = `${Math.round(ny)}px`;
       this.nameInput.style.width = `${Math.round(nw)}px`;
       this.nameInput.style.height = `${Math.round(nh)}px`;
-      this.nameInput.style.fontSize = `${Math.max(11, Math.min(18, Math.round(imgH * 0.033)))}px`;
+      this.nameInput.style.fontSize = `${Math.max(layout.isDesktop ? 12 : 14, Math.min(18, Math.round(imgH * 0.036)))}px`;
     }
 
     // Interactive hit zone over the illustrated Enter Village button
