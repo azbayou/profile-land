@@ -989,3 +989,92 @@ body {
     height: 132px;
   }
 }
+
+/* =========================================================
+   Landscape Mode Overlay & Mobile Landscape Ergonomics
+   ========================================================= */
+.rotate-landscape-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 35%, rgba(45, 62, 46, 0.96), rgba(20, 29, 21, 0.98));
+  backdrop-filter: blur(8px);
+}
+
+.rotate-landscape-card {
+  max-width: 340px;
+  width: 100%;
+  padding: 28px 24px;
+  border-radius: 18px;
+  border: 2px solid rgba(226, 200, 146, 0.55);
+  background: linear-gradient(180deg, #f7eed6 0%, #eadcb9 100%);
+  color: #2f2618;
+  text-align: center;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rotate-phone-icon {
+  color: #5a4220;
+  animation: rotatePhoneHint 2.2s ease-in-out infinite;
+}
+
+@keyframes rotatePhoneHint {
+  0%, 15% { transform: rotate(0deg); }
+  45%, 70% { transform: rotate(-90deg); }
+  90%, 100% { transform: rotate(0deg); }
+}
+
+.rotate-landscape-title {
+  margin: 0;
+  font-family: Georgia, 'Liberation Serif', serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #2c2010;
+}
+
+.rotate-landscape-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #4f3f26;
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+  .rotate-landscape-overlay {
+    display: flex;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud-title-pill {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .hud-minimap-panel {
+    width: 146px;
+  }
+
+  .hud-minimap-canvas {
+    width: 132px;
+    height: 84px;
+  }
+
+  .hud-joystick {
+    width: 96px;
+    height: 96px;
+  }
+
+  .rpg-dialogue-box {
+    max-width: min(560px, 84vw);
+    padding: 10px 14px;
+  }
+}

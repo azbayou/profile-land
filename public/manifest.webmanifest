@@ -1,0 +1,10 @@
+{
+  "name": "Bayu's Profile Land",
+  "short_name": "Profile Land",
+  "description": "Interactive 2D dungeon village portfolio game by Bayu Aziz.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#233024",
+  "theme_color": "#233024"
+}
