@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  LEAF_GUST_INTERVAL_MS,
+  createLeafGustParticles,
+  sampleLeafState,
+} from '../src/core/LeafGustOverlay.js';
+import {
   clampCameraZoom,
   computeFrondCurtainLayout,
   computeNearCharacterAnchor,
@@ -220,4 +225,28 @@ test('computeZoomBounds and clampCameraZoom keep zoom inside safe world/viewport
   assert.equal(clampCameraZoom(0.1, 1280, 720, 3480, 3480), desktop.minZoom);
   assert.equal(clampCameraZoom(3.5, 1280, 720, 3480, 3480), desktop.maxZoom);
   assert.equal(clampCameraZoom(1.15, 1280, 720, 3480, 3480), 1.15);
+});
+
+test('LeafGustOverlay helpers generate small green/pink leaves every 60s with clean fade lifecycle', () => {
+  assert.equal(LEAF_GUST_INTERVAL_MS, 60000);
+  const leaves = createLeafGustParticles(1280, 720, 22, () => 0.4);
+  assert.equal(leaves.length, 22);
+  const greenCount = leaves.filter((l) => l.kind === 0 || l.kind === 1).length;
+  const pinkCount = leaves.filter((l) => l.kind === 2 || l.kind === 3).length;
+  assert.equal(greenCount, 12);
+  assert.equal(pinkCount, 10);
+  for (const lf of leaves) {
+    assert.ok(lf.size >= 11 && lf.size <= 18, `size=${lf.size}`);
+  }
+
+  const lf = leaves[0];
+  assert.equal(sampleLeafState(lf, lf.delay - 0.1), null);
+  const start = sampleLeafState(lf, lf.delay + 0.02);
+  const mid = sampleLeafState(lf, lf.delay + lf.dur * 0.5);
+  const end = sampleLeafState(lf, lf.delay + lf.dur * 0.96);
+  assert.ok(start && mid && end);
+  assert.ok(start.alpha < mid.alpha);
+  assert.ok(end.alpha < mid.alpha);
+  assert.ok(mid.x > start.x && mid.y > start.y);
+  assert.equal(sampleLeafState(lf, lf.delay + lf.dur + 0.1), null);
 });

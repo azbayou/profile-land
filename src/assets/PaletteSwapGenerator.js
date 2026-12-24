@@ -159,16 +159,18 @@ function drawAccessory(ctx, frameX, frameY, w, h, accessory) {
     ctx.fill();
     ctx.stroke();
   } else if (accessory === 'ribbon') {
-    const ry = frameY + h * 0.22;
+    const sc = Math.max(1, w / 101);
+    const ry = frameY + h * 0.215;
+    ctx.lineWidth = Math.max(2, Math.round(w * 0.015));
     ctx.fillStyle = '#d4a373';
     ctx.beginPath();
-    ctx.ellipse(cx - 7, ry, 7, 4.5, -0.25, 0, Math.PI * 2);
-    ctx.ellipse(cx + 7, ry, 7, 4.5, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(cx - 6 * sc, ry, 6 * sc, 4 * sc, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(cx + 6 * sc, ry, 6 * sc, 4 * sc, 0.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#fff8e7';
     ctx.beginPath();
-    ctx.arc(cx, ry, 3.5, 0, Math.PI * 2);
+    ctx.arc(cx, ry, 3.2 * sc, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (accessory === 'bag') {

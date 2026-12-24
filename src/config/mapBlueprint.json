@@ -2715,8 +2715,8 @@
     ]
   ],
   "playerSpawn": {
-    "tileX": 16,
-    "tileY": 16
+    "tileX": 26,
+    "tileY": 8
   },
   "buildings": [
     {
@@ -4484,7 +4484,8 @@
         "maxY": 5
       },
       "dialogueId": "villager_1",
-      "spriteKey": "villager_1"
+      "spriteKey": "villager_1",
+      "walkSpeed": 66
     },
     {
       "id": "villager_2",
@@ -4501,7 +4502,8 @@
         "maxY": 10
       },
       "dialogueId": "villager_2",
-      "spriteKey": "villager_2"
+      "spriteKey": "villager_2",
+      "walkSpeed": 66
     },
     {
       "id": "villager_3",
@@ -4518,7 +4520,8 @@
         "maxY": 16
       },
       "dialogueId": "villager_3",
-      "spriteKey": "villager_3"
+      "spriteKey": "villager_3",
+      "walkSpeed": 76
     },
     {
       "id": "villager_4",
@@ -4535,7 +4538,8 @@
         "maxY": 20
       },
       "dialogueId": "villager_4",
-      "spriteKey": "villager_4"
+      "spriteKey": "villager_4",
+      "walkSpeed": 82
     },
     {
       "id": "villager_5",
@@ -4552,7 +4556,8 @@
         "maxY": 23
       },
       "dialogueId": "villager_5",
-      "spriteKey": "villager_5"
+      "spriteKey": "villager_5",
+      "walkSpeed": 57
     },
     {
       "id": "villager_6",
@@ -4570,10 +4575,10 @@
       },
       "dialogueId": "villager_6",
       "spriteKey": "villager_6",
+      "walkSpeed": 76,
       "variantConfig": {
         "baseSpriteKey": "villager_3",
-        "outfitHueShift": 135,
-        "accessory": "ribbon"
+        "outfitHueShift": 135
       }
     },
     {
@@ -4588,7 +4593,7 @@
         "x": 1368,
         "y": 588
       },
-      "heightPx": 102,
+      "heightPx": 135,
       "patrolBounds": null,
       "dialogueId": "guard_1",
       "spriteKey": "guard_1"
@@ -4605,7 +4610,7 @@
         "x": 422,
         "y": 948
       },
-      "heightPx": 102,
+      "heightPx": 135,
       "patrolBounds": null,
       "dialogueId": "guard_2",
       "spriteKey": "guard_3"
@@ -4622,7 +4627,7 @@
         "x": 2714,
         "y": 1184
       },
-      "heightPx": 102,
+      "heightPx": 135,
       "patrolBounds": null,
       "dialogueId": "guard_3",
       "spriteKey": "guard_3"
@@ -4639,7 +4644,7 @@
         "x": 822,
         "y": 1912
       },
-      "heightPx": 102,
+      "heightPx": 135,
       "patrolBounds": null,
       "dialogueId": "guard_4",
       "spriteKey": "guard_1"
@@ -4656,7 +4661,7 @@
         "x": 2262,
         "y": 1912
       },
-      "heightPx": 102,
+      "heightPx": 135,
       "patrolBounds": null,
       "dialogueId": "guard_5",
       "spriteKey": "guard_2"
@@ -4673,10 +4678,90 @@
         "x": 44,
         "y": 2752
       },
-      "heightPx": 102,
+      "heightPx": 135,
       "patrolBounds": null,
       "dialogueId": "guard_6",
       "spriteKey": "guard_2"
+    },
+    {
+      "id": "npc_biel",
+      "name": "Biel",
+      "role": "stationary",
+      "spriteKey": "npc_biel",
+      "spawnTile": {
+        "tileX": 24,
+        "tileY": 6
+      },
+      "worldPos": {
+        "x": 2952,
+        "y": 760
+      },
+      "heightPx": 94,
+      "noShadow": true,
+      "dialogueId": "npc_biel"
+    },
+    {
+      "id": "npc_remi",
+      "name": "Remi",
+      "role": "flyer",
+      "spriteKey": "npc_remi",
+      "spawnTile": {
+        "tileX": 1,
+        "tileY": 8
+      },
+      "patrolBounds": {
+        "minX": 0,
+        "maxX": 4,
+        "minY": 8,
+        "maxY": 8
+      },
+      "heightPx": 164,
+      "horizontalOnly": true,
+      "dialogueId": "npc_remi"
+    },
+    {
+      "id": "npc_professor",
+      "name": "Professor",
+      "role": "flyer",
+      "spriteKey": "npc_professor",
+      "spawnTile": {
+        "tileX": 3,
+        "tileY": 15
+      },
+      "worldPos": {
+        "x": 384,
+        "y": 1904
+      },
+      "patrolBounds": null,
+      "heightPx": 164,
+      "lockedFacing": "right",
+      "hoverConfig": {
+        "baseLiftPx": 17,
+        "idleBobPx": 1.2,
+        "moveBobPx": 2.4,
+        "idleBobSpeed": 2.2,
+        "moveBobSpeed": 5.2,
+        "idlePitchDeg": 0.5,
+        "movePitchDeg": 0.9
+      },
+      "dialogueId": "npc_professor"
+    },
+    {
+      "id": "npc_kite_kid",
+      "name": "Toby",
+      "role": "stationary",
+      "spriteKey": "npc_kite_kid",
+      "spawnTile": {
+        "tileX": 25,
+        "tileY": 15
+      },
+      "worldPos": {
+        "x": 3060,
+        "y": 1898
+      },
+      "heightPx": 140,
+      "bubbleOffsetY": 96,
+      "dialogueId": "npc_kite_kid"
     }
   ],
   "ambientCreatures": [

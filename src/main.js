@@ -10,6 +10,7 @@ import { HudScene } from './scenes/HudScene.js';
 import { DialogueBox } from './ui/DialogueBox.js';
 import { PortfolioModal } from './ui/PortfolioModal.js';
 import { ExitConfirmModal } from './ui/ExitConfirmModal.js';
+import { CloudCurtainController } from './core/cloudCurtainRenderer.js';
 
 const overlay = document.getElementById('ui-overlay');
 const audioManager = new AudioManager();
@@ -34,6 +35,11 @@ function showToast(message) {
 const dialogueBox = new DialogueBox({ overlay, audioManager });
 const portfolioModal = new PortfolioModal({ overlay, showToast });
 const exitConfirmModal = new ExitConfirmModal({ overlay });
+const cloudCurtain = new CloudCurtainController();
+
+function fadeOutHudLayer() {
+  overlay?.querySelectorAll('.hud-layer').forEach((el) => el.classList.add('hud-fading-out'));
+}
 
 const uiHooks = {
   openPortfolioModal: (sectionId, data) => portfolioModal.open(sectionId, data),
@@ -47,6 +53,20 @@ const uiHooks = {
   isPortfolioOpen: () => portfolioModal.isOpen(),
   isDialogueOpen: () => dialogueBox.isOpen(),
   isExitConfirmOpen: () => exitConfirmModal.isOpen(),
+  startCloudAscent: ({ theme = 'light', mode = 'ascent', onCovered = null } = {}) => {
+    fadeOutHudLayer();
+    if (mode === 'quick') {
+      cloudCurtain.playClose(theme, onCovered);
+    } else {
+      cloudCurtain.setAscentProgress(0, theme);
+    }
+  },
+  updateCloudAscent: (progress, theme = 'light') => {
+    cloudCurtain.setAscentProgress(progress, theme);
+  },
+  completeCloudAscent: (theme = 'light', onCovered = null) => {
+    cloudCurtain.finishAscent(theme, onCovered);
+  },
   showToast,
 };
 

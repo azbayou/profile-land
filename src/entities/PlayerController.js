@@ -1,5 +1,19 @@
 import { tileToWorldCenter, worldToTile } from '../core/BlueprintLoader.js';
 
+export function computeHoverState(elapsed = 0, moving = false, config = {}) {
+  const baseLiftPx = config.baseLiftPx ?? 20;
+  const idleBobPx = config.idleBobPx ?? 3.5;
+  const moveBobPx = config.moveBobPx ?? 9.0;
+  const idlePitchDeg = config.idlePitchDeg ?? 1.0;
+  const movePitchDeg = config.movePitchDeg ?? 2.6;
+  const bobAmp = moving ? moveBobPx : idleBobPx;
+  const pitchAmp = moving ? movePitchDeg : idlePitchDeg;
+  return {
+    liftPx: baseLiftPx + Math.sin(elapsed) * bobAmp,
+    pitchDeg: Math.cos(elapsed) * pitchAmp,
+  };
+}
+
 export class PlayerController {
   constructor({
     sprite,
@@ -10,6 +24,7 @@ export class PlayerController {
     audioManager = null,
     shadowSystem = null,
     onAutoWalkCancel = null,
+    hoverConfig = null,
   }) {
     this.sprite = sprite;
     this.spriteKey = spriteKey;
@@ -19,6 +34,24 @@ export class PlayerController {
     this.audioManager = audioManager;
     this.shadowSystem = shadowSystem;
     this.onAutoWalkCancel = onAutoWalkCancel;
+    this.hoverConfig = hoverConfig
+      ? {
+          baseLiftPx: hoverConfig.baseLiftPx ?? 20,
+          idleBobPx: hoverConfig.idleBobPx ?? 3.5,
+          moveBobPx: hoverConfig.moveBobPx ?? 9.0,
+          idleBobSpeed: hoverConfig.idleBobSpeed ?? 2.6,
+          moveBobSpeed: hoverConfig.moveBobSpeed ?? 7.5,
+          idlePitchDeg: hoverConfig.idlePitchDeg ?? 1.0,
+          movePitchDeg: hoverConfig.movePitchDeg ?? 2.6,
+        }
+      : null;
+    this.hoverPhase = 0;
+    this.hoverLiftPx = this.hoverConfig?.baseLiftPx ?? 0;
+    this._hoverAmp = this.hoverConfig?.idleBobPx ?? 0;
+    this._hoverPitchAmp = this.hoverConfig?.idlePitchDeg ?? 0;
+    if (this.hoverConfig && this.sprite) {
+      this.sprite.hoverLiftPx = this.hoverLiftPx;
+    }
 
     this.facing = 'front';
     this.waypoints = [];
@@ -143,6 +176,10 @@ export class PlayerController {
       if (this.sprite.anims.currentAnim?.key !== key) {
         this.sprite.anims.play(key, true);
       }
+      this._syncDisplayScale();
+      if (typeof this.sprite.setFlipX === 'function') {
+        this.sprite.setFlipX(false);
+      }
       this.playingDirSheetAnim = true;
       return;
     }
@@ -190,6 +227,33 @@ export class PlayerController {
     }
   }
 
+  _applyHoverMotion(dtSeconds, moving, climbing = false) {
+    if (!this.hoverConfig || !this.sprite) return;
+    const cfg = this.hoverConfig;
+    const active = moving || climbing;
+    this.hoverPhase += dtSeconds * (active ? cfg.moveBobSpeed : cfg.idleBobSpeed);
+    const blend = Math.min(1, Math.max(0, dtSeconds * 8));
+    const targetAmp = active ? cfg.moveBobPx : cfg.idleBobPx;
+    const targetPitch = active ? cfg.movePitchDeg : cfg.idlePitchDeg;
+    this._hoverAmp += (targetAmp - this._hoverAmp) * blend;
+    this._hoverPitchAmp += (targetPitch - this._hoverPitchAmp) * blend;
+
+    const liftPx = cfg.baseLiftPx + Math.sin(this.hoverPhase) * this._hoverAmp;
+    const dirSign = this.facing === 'right' ? -1 : 1;
+    const pitchDeg = Math.cos(this.hoverPhase) * this._hoverPitchAmp * dirSign;
+
+    this.hoverLiftPx = liftPx;
+    this.sprite.hoverLiftPx = liftPx;
+
+    const dispH = this.targetDisplayHeight || this.sprite.displayHeight || 160;
+    if (typeof this.sprite.setOrigin === 'function') {
+      this.sprite.setOrigin(0.5, 1 + liftPx / dispH);
+    }
+    if (typeof this.sprite.setAngle === 'function') {
+      this.sprite.setAngle(pitchDeg);
+    }
+  }
+
   _applySingleFrameMotion(dtSeconds, moving, climbing = false) {
     if (this.hasSheetAnims || this.playingDirSheetAnim || !this.sprite) return;
     if (!moving && !climbing) {
@@ -221,6 +285,7 @@ export class PlayerController {
       const totalDist = Math.max(1, this.climbStartY - this.climbTargetY);
       this.climbProgress = Math.max(0, Math.min(1, (this.climbStartY - this.sprite.y) / totalDist));
       this._applySingleFrameMotion(dtSeconds, false, true);
+      this._applyHoverMotion(dtSeconds, false, true);
       this.sprite.setDepth?.(this.climbDepth !== null ? this.climbDepth : this.sprite.y);
       this.shadowSystem?.syncShadow(this.sprite, this.climbProgress);
 
@@ -229,6 +294,7 @@ export class PlayerController {
         this.onClimbComplete = null;
         this.climbing = false;
         this._applySingleFrameMotion(dtSeconds, false, false);
+        this._applyHoverMotion(dtSeconds, false, false);
         if (typeof done === 'function') done();
       }
       return;
@@ -237,12 +303,15 @@ export class PlayerController {
     if (isPaused) {
       this._playAnim('idle', this.facing);
       this._applySingleFrameMotion(dtSeconds, false, false);
+      this._applyHoverMotion(dtSeconds, false, false);
       this.shadowSystem?.syncShadow(this.sprite, 0);
       return;
     }
 
     const inputMag = Math.hypot(inputVector.x || 0, inputVector.y || 0);
+    let isMoving = false;
     if (inputMag > 0.08) {
+      isMoving = true;
       // Manual input immediately cancels auto-walk
       if (this.isAutoWalking()) {
         this.cancelAutoWalk(true);
@@ -287,6 +356,7 @@ export class PlayerController {
           if (typeof cb === 'function') cb();
         }
       } else {
+        isMoving = true;
         const step = Math.min(dist, this.speed * dtSeconds);
         const vx = dx / dist;
         const vy = dy / dist;
@@ -308,6 +378,7 @@ export class PlayerController {
       this.footstepTimer = 0;
     }
 
+    this._applyHoverMotion(dtSeconds, isMoving, false);
     this.sprite.setDepth?.(this.sprite.y);
     this.shadowSystem?.syncShadow(this.sprite, 0);
   }

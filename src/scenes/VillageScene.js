@@ -23,11 +23,11 @@ import {
 } from '../core/viewport.js';
 import { TreeBreezePipeline } from '../core/TreeBreezePipeline.js';
 import { PlayerController } from '../entities/PlayerController.js';
-import { VillagerController } from '../entities/VillagerController.js';
+import { VillagerController, measureSpritesheetVisualMetrics } from '../entities/VillagerController.js';
 import { GuardController } from '../entities/GuardController.js';
 import { AmbientCreatureController } from '../entities/AmbientCreatureController.js';
 import { NPC_DIALOGUES } from '../config/npcDialogues.js';
-import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
+import { buildProfileExitUrl, resolveSavedTheme } from '../core/cloudTransition.js';
 
 export class VillageScene extends Phaser.Scene {
   constructor() {
@@ -428,7 +428,7 @@ export class VillageScene extends Phaser.Scene {
     this.exitBadge = this._createMedievalSignpost(
       this.exitTreeSprite.x,
       labelY,
-      'Exit ↑ bay.is-a.dev',
+      'Exit · bay.is-a.dev',
       this.exitTreeSprite.y + 12,
     );
   }
@@ -481,33 +481,76 @@ export class VillageScene extends Phaser.Scene {
   }
 
   _renderNpcs() {
-    const TARGET_GUARD_HEIGHT = 102;
-    const TARGET_VILLAGER_HEIGHT = 108;
+    const TARGET_GUARD_HEIGHT = 135;
+    const TARGET_VILLAGER_HEIGHT = 135;
     const allNpcs = this.blueprint.npcs || [];
+    const walkMetricsCache = new Map();
+    const getWalkMetrics = (spriteKey) => {
+      const walkKey = this.textures.exists(`${spriteKey}_walk_left`)
+        ? `${spriteKey}_walk_left`
+        : this.textures.exists(`${spriteKey}_walk_right`)
+          ? `${spriteKey}_walk_right`
+          : null;
+      if (!walkKey) return null;
+      if (walkMetricsCache.has(walkKey)) return walkMetricsCache.get(walkKey);
+      const tex = this.textures.get(walkKey);
+      const f0 = tex?.frames?.[0] || tex?.frames?.['0'];
+      const srcImg = tex?.getSourceImage?.();
+      const metrics =
+        srcImg && f0?.width && f0?.height
+          ? measureSpritesheetVisualMetrics(srcImg, f0.width, f0.height)
+          : null;
+      walkMetricsCache.set(walkKey, metrics);
+      return metrics;
+    };
 
     for (let i = 0; i < allNpcs.length; i += 1) {
       const npc = allNpcs[i];
       const pos =
-        npc.role === 'guard' && npc.worldPos
+        (npc.role === 'guard' || npc.role === 'stationary' || npc.role === 'flyer') && npc.worldPos
           ? { x: npc.worldPos.x, y: npc.worldPos.y }
           : (() => {
               const p = tileToWorldCenter(npc.spawnTile.tileX, npc.spawnTile.tileY, this.tileSize);
               return { x: p.x, y: p.y + 26 };
             })();
 
-      const sprite = this.add.sprite(pos.x, pos.y, npc.spriteKey, 0).setOrigin(0.5, 1);
-      if (npc.role === 'guard' && sprite.height > 0) {
+      const initialTexKey =
+        npc.role === 'flyer' && this.textures.exists(`${npc.spriteKey}_right`)
+          ? `${npc.spriteKey}_right`
+          : npc.spriteKey;
+      const sprite = this.add.sprite(pos.x, pos.y, initialTexKey, 0).setOrigin(0.5, 1);
+      if ((npc.role === 'guard' || npc.role === 'stationary') && sprite.height > 0) {
         const desiredH = npc.heightPx || TARGET_GUARD_HEIGHT;
+        sprite.setScale(desiredH / sprite.height);
+      } else if (npc.role === 'flyer' && sprite.height > 0) {
+        const desiredH = npc.heightPx || 164;
         sprite.setScale(desiredH / sprite.height);
       } else if (npc.role === 'villager' && sprite.height > 0) {
         sprite.setScale(TARGET_VILLAGER_HEIGHT / sprite.height);
       }
       sprite.setDepth(sprite.y);
       sprite.setInteractive({ useHandCursor: true });
-      this.shadowSystem.attachShadow(sprite, 10);
+      if (npc.role === 'stationary' && this.anims.exists(`${npc.spriteKey}_idle`)) {
+        sprite.play(`${npc.spriteKey}_idle`);
+      }
+      if (!npc.noShadow) {
+        const ovalOpts =
+          npc.spriteKey === 'npc_kite_kid'
+            ? { radiusX: 26, radiusY: 7.6, offsetX: -2, offsetY: -4 }
+            : npc.role === 'flyer'
+              ? { radiusX: 34, radiusY: 9.5, offsetY: -2 }
+              : npc.spriteKey === 'villager_2'
+                ? { radiusX: 34, radiusY: 9.5, offsetY: -3 }
+                : npc.spriteKey === 'villager_1'
+                  ? { radiusX: 30, radiusY: 8.8, offsetY: -3 }
+                  : { radiusX: 31, radiusY: 9.0, offsetY: -3 };
+        this.shadowSystem.attachOvalShadow(sprite, 10, ovalOpts);
+      }
 
       // Custom wooden-vine speech bubble icon shown when player enters proximity
-      const bubbleOffsetY = Math.max(96, (sprite.displayHeight || 112) + 8);
+      const bubbleOffsetY =
+        npc.bubbleOffsetY ??
+        (npc.role === 'flyer' ? 136 : Math.max(84, (sprite.displayHeight || 112) + 8));
       const bubble = this._createTalkBubble(
         sprite.x,
         sprite.y - bubbleOffsetY,
@@ -522,7 +565,29 @@ export class VillageScene extends Phaser.Scene {
           config: npc,
           sprite,
           tileSize: this.tileSize,
+          speed: npc.walkSpeed || 92,
           shadowSystem: this.shadowSystem,
+          walkVisualMetrics: getWalkMetrics(npc.spriteKey),
+        });
+        this.villagers.push(controller);
+      } else if (npc.role === 'flyer') {
+        controller = new VillagerController({
+          config: npc,
+          sprite,
+          tileSize: this.tileSize,
+          speed: 115,
+          shadowSystem: this.shadowSystem,
+          horizontalOnly: Boolean(npc.horizontalOnly),
+          lockedFacing: npc.lockedFacing || null,
+          hoverConfig: npc.hoverConfig || {
+            baseLiftPx: 17,
+            idleBobPx: 2.4,
+            moveBobPx: 4.8,
+            idleBobSpeed: 2.2,
+            moveBobSpeed: 5.2,
+            idlePitchDeg: 1.0,
+            movePitchDeg: 1.8,
+          },
         });
         this.villagers.push(controller);
       } else {
@@ -551,8 +616,9 @@ export class VillageScene extends Phaser.Scene {
 
   _renderPlayer() {
     const TARGET_PLAYER_HEIGHT = 112;
-    const targetPlayerHeight =
-      this.selectedCharacterKey === 'player_2' ? 97 : TARGET_PLAYER_HEIGHT;
+    const isBroomRider =
+      this.selectedCharacterKey === 'player_1' || this.selectedCharacterKey === 'player_2';
+    const targetPlayerHeight = isBroomRider ? 164 : TARGET_PLAYER_HEIGHT;
     const spawn = tileToWorldCenter(
       this.blueprint.playerSpawn.tileX,
       this.blueprint.playerSpawn.tileY,
@@ -563,10 +629,16 @@ export class VillageScene extends Phaser.Scene {
       this.playerSprite.setScale(targetPlayerHeight / this.playerSprite.height);
     }
     this.playerSprite.setDepth(this.playerSprite.y);
-    this.shadowSystem.attachShadow(this.playerSprite, 10);
+    this.shadowSystem.attachOvalShadow(this.playerSprite, 10, {
+      radiusX: isBroomRider ? 34 : 30,
+      radiusY: isBroomRider ? 9.5 : 8.8,
+      offsetY: isBroomRider ? -2 : -3,
+    });
 
     // Floating parchment-and-ink pill nameplate matching the Talk button style
-    this.playerNameOffsetY = (this.playerSprite.displayHeight || targetPlayerHeight) + 22;
+    this.playerNameOffsetY = isBroomRider
+      ? 146
+      : (this.playerSprite.displayHeight || targetPlayerHeight) + 22;
     const nameText = this.add
       .text(0, 0, this.playerName, {
         fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -607,6 +679,17 @@ export class VillageScene extends Phaser.Scene {
       onAutoWalkCancel: () => {
         this.game.events.emit('hud:autoWalkState', false);
       },
+      hoverConfig: isBroomRider
+        ? {
+            baseLiftPx: 17,
+            idleBobPx: 1.2,
+            moveBobPx: 2.4,
+            idleBobSpeed: 2.2,
+            moveBobSpeed: 5.2,
+            idlePitchDeg: 0.5,
+            movePitchDeg: 0.9,
+          }
+        : null,
     });
   }
 
@@ -621,6 +704,7 @@ export class VillageScene extends Phaser.Scene {
       this.worldH,
     );
     cam.setZoom(this.targetZoom);
+    cam.centerOn(this.playerSprite.x, this.playerSprite.y);
     cam.startFollow(this.playerSprite, true, 0.12, 0.12);
     this.input.addPointer(1);
     this._pinchPrevDist = null;
@@ -863,6 +947,12 @@ export class VillageScene extends Phaser.Scene {
     });
     this.audioManager?.playSfx('buildingClick');
 
+    this.exitTheme = resolveSavedTheme({
+      storage: window.localStorage,
+      prefersDark: window.matchMedia?.('(prefers-color-scheme: dark)')?.matches,
+    });
+    const exitUrl = buildProfileExitUrl({ theme: this.exitTheme });
+
     const tree = this.blueprint.exitTree;
     const rect = tree.renderRect;
     const targetX = rect ? rect.x + rect.w / 2 : this.exitTreeSprite.x;
@@ -870,14 +960,19 @@ export class VillageScene extends Phaser.Scene {
 
     const climbDepth = Math.max(this.exitTreeSprite?.depth || 0, this.exitBadge?.depth || 0) + 20;
     this.playerNameLabel?.setVisible(false);
+    this.uiHooks.startCloudAscent?.({ theme: this.exitTheme, mode: 'ascent' });
+
     this.player.startClimbExit(
       targetX,
       targetY,
       () => {
-        this.cameras.main.fadeOut(700, 43, 45, 66);
-        this.cameras.main.once('camerafadeoutcomplete', () => {
-          window.location.href = SOCIAL_LINKS.portfolio;
-        });
+        if (this.uiHooks.completeCloudAscent) {
+          this.uiHooks.completeCloudAscent(this.exitTheme, () => {
+            window.location.href = exitUrl;
+          });
+        } else {
+          window.location.href = exitUrl;
+        }
       },
       climbDepth,
     );
@@ -937,10 +1032,13 @@ export class VillageScene extends Phaser.Scene {
     }
 
     this.player?.update(dt, input, paused && !this.isExiting);
+    if (this.isExiting && this.player?.climbing) {
+      this.uiHooks.updateCloudAscent?.(this.player.climbProgress, this.exitTheme);
+    }
     if (this.playerNameLabel && this.playerSprite && !this.isExiting) {
       this.playerNameLabel.setPosition(
         this.playerSprite.x,
-        this.playerSprite.y - (this.playerNameOffsetY || 124),
+        this.playerSprite.y - (this.playerNameOffsetY || 124) - (this.player?.hoverLiftPx || 0),
       );
       this.playerNameLabel.setDepth(this.playerSprite.y + 25);
     }
@@ -976,7 +1074,10 @@ export class VillageScene extends Phaser.Scene {
       );
       const isNear = dist <= 216;
       const offsetY = rec.bubbleOffsetY ?? 118;
-      rec.bubble.setPosition(rec.sprite.x, rec.sprite.y - offsetY + Math.sin(_time * 0.006) * 4);
+      rec.bubble.setPosition(
+        rec.sprite.x,
+        rec.sprite.y - offsetY - (rec.sprite.hoverLiftPx || 0) + Math.sin(_time * 0.006) * 4,
+      );
       rec.bubble.setDepth(rec.sprite.y + 30);
       rec.bubble.setVisible(isNear && !paused);
       if (dist <= closestDist) {

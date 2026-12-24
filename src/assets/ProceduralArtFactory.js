@@ -461,6 +461,47 @@ export function ensureProceduralAssets(scene) {
     if (!scene.textures.exists(key)) {
       addCanvasSheet(scene, key, createCharacterSheet(palette, true), CHAR_FRAME_W, CHAR_FRAME_H);
     }
+
+    const backTex = scene.textures.get(`${key}_back`);
+    const hasDirSheets = Boolean(backTex && backTex.frameTotal > 2);
+    if (hasDirSheets) {
+      const dirMap = [
+        ['front', key],
+        ['back', `${key}_back`],
+        ['left', `${key}_left`],
+        ['right', `${key}_right`],
+        ['climb', `${key}_back`],
+      ];
+      for (const [dir, texKey] of dirMap) {
+        if (!scene.textures.exists(texKey)) continue;
+        const tex = scene.textures.get(texKey);
+        const names = tex?.getFrameNames?.() || [];
+        const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+        const end = Math.max(0, frameCount - 1);
+        const walkKey = `${key}_walk_${dir}`;
+        if (!scene.anims.exists(walkKey)) {
+          scene.anims.create({
+            key: walkKey,
+            frames: scene.anims.generateFrameNumbers(texKey, { start: 0, end }),
+            frameRate: 14,
+            repeat: -1,
+          });
+        }
+        if (dir !== 'climb') {
+          const idleKey = `${key}_idle_${dir}`;
+          if (!scene.anims.exists(idleKey)) {
+            scene.anims.create({
+              key: idleKey,
+              frames: scene.anims.generateFrameNumbers(texKey, { start: 0, end }),
+              frameRate: 8,
+              repeat: -1,
+            });
+          }
+        }
+      }
+      continue;
+    }
+
     registerSheetAnimations(scene, key, true);
 
     // Optional dedicated per-direction animated walk spritesheets (e.g. player_1_walk_front)
@@ -493,6 +534,24 @@ export function ensureProceduralAssets(scene) {
     registerSheetAnimations(scene, key, false);
   }
 
+  // Optional per-direction animated walk spritesheets for roaming villagers (e.g. villager_1_walk_left/right)
+  for (const key of ['villager_1', 'villager_2', 'villager_3', 'villager_4', 'villager_5', 'villager_6']) {
+    for (const dir of ['front', 'back', 'left', 'right']) {
+      const sheetKey = `${key}_walk_${dir}`;
+      if (scene.textures.exists(sheetKey) && !scene.anims.exists(sheetKey)) {
+        const tex = scene.textures.get(sheetKey);
+        const names = tex?.getFrameNames?.() || [];
+        const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+        scene.anims.create({
+          key: sheetKey,
+          frames: scene.anims.generateFrameNumbers(sheetKey, { start: 0, end: Math.max(0, frameCount - 1) }),
+          frameRate: 12,
+          repeat: -1,
+        });
+      }
+    }
+  }
+
   // 3 Unique static front-facing guards
   const guardPalettes = {
     guard_1: { tunicColor: '#7a5195', hairColor: '#4f3a30', accentColor: '#c7bfb2', hatColor: '#7f8c8d', shieldColor: '#a0c4e8' },
@@ -502,6 +561,80 @@ export function ensureProceduralAssets(scene) {
   for (const [key, palette] of Object.entries(guardPalettes)) {
     if (!scene.textures.exists(key)) {
       addCanvasImage(scene, key, createGuardCanvas(palette));
+    }
+  }
+
+  // Flying broomstick NPCs (horizontal left/right 12-frame spritesheets)
+  for (const key of ['npc_remi']) {
+    for (const dir of ['left', 'right']) {
+      const texKey = `${key}_${dir}`;
+      if (!scene.textures.exists(texKey)) continue;
+      const tex = scene.textures.get(texKey);
+      const names = tex?.getFrameNames?.() || [];
+      const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+      const end = Math.max(0, frameCount - 1);
+      const walkKey = `${key}_walk_${dir}`;
+      if (!scene.anims.exists(walkKey)) {
+        scene.anims.create({
+          key: walkKey,
+          frames: scene.anims.generateFrameNumbers(texKey, { start: 0, end }),
+          frameRate: 14,
+          repeat: -1,
+        });
+      }
+      const idleKey = `${key}_idle_${dir}`;
+      if (!scene.anims.exists(idleKey)) {
+        scene.anims.create({
+          key: idleKey,
+          frames: scene.anims.generateFrameNumbers(texKey, { start: 0, end }),
+          frameRate: 8,
+          repeat: -1,
+        });
+      }
+    }
+  }
+
+  // Single-direction stationary hovering broomstick NPCs (e.g. npc_professor facing right)
+  for (const [key, dir] of [['npc_professor', 'right']]) {
+    if (!scene.textures.exists(key)) continue;
+    const tex = scene.textures.get(key);
+    const names = tex?.getFrameNames?.() || [];
+    const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+    const end = Math.max(0, frameCount - 1);
+    const idleKey = `${key}_idle_${dir}`;
+    if (!scene.anims.exists(idleKey)) {
+      scene.anims.create({
+        key: idleKey,
+        frames: scene.anims.generateFrameNumbers(key, { start: 0, end }),
+        frameRate: 8,
+        repeat: -1,
+      });
+    }
+    const walkKey = `${key}_walk_${dir}`;
+    if (!scene.anims.exists(walkKey)) {
+      scene.anims.create({
+        key: walkKey,
+        frames: scene.anims.generateFrameNumbers(key, { start: 0, end }),
+        frameRate: 14,
+        repeat: -1,
+      });
+    }
+  }
+
+  // Stationary animated NPCs (e.g. npc_kite_kid swaying kite & ribbon tail)
+  for (const [key, fps] of [['npc_kite_kid', 8]]) {
+    if (!scene.textures.exists(key)) continue;
+    const tex = scene.textures.get(key);
+    const names = tex?.getFrameNames?.() || [];
+    const frameCount = names.length > 0 ? names.length : Math.max(1, (tex?.frameTotal ?? 2) - 1);
+    const idleKey = `${key}_idle`;
+    if (!scene.anims.exists(idleKey)) {
+      scene.anims.create({
+        key: idleKey,
+        frames: scene.anims.generateFrameNumbers(key, { start: 0, end: Math.max(0, frameCount - 1) }),
+        frameRate: fps,
+        repeat: -1,
+      });
     }
   }
 

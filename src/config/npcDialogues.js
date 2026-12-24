@@ -50,6 +50,37 @@ export const NPC_DIALOGUES = {
       'Look, I picked some fruit from the forest. I ate some and it tasted delicious, but ugh... I think something is wrong with me.',
     ],
   },
+  npc_biel: {
+    speakerName: 'Biel',
+    role: 'Villager',
+    lines: [
+      "Wow, that tree looks endless! People say Bayu's classic profile is up there. If you go up there, take me with you!",
+    ],
+  },
+  npc_remi: {
+    speakerName: 'Remi',
+    role: 'Academy Student',
+    lines: [
+      "It's my first year at school. I'm still learning how to ride a flying broomstick.",
+      "Oh, inside the Academy building you can check out Bayu's education history — wait, who actually is Bayu?",
+    ],
+  },
+  npc_professor: {
+    speakerName: 'Professor',
+    role: 'Academy Professor',
+    lines: [
+      'vdhedwjgfjhwebfjwefwj.',
+      "Oh, I'm trying to understand the language of the elemental spirits. I'm sure it knows something.",
+    ],
+  },
+  npc_kite_kid: {
+    speakerName: 'Toby',
+    role: 'Villager',
+    lines: [
+      "I'd rather fly my kite than wonder what's at the top of that giant tree.",
+      'Besides, you can just visit the Townhall to learn all about Bayu. Climbing all the way up there sounds like too much trouble.',
+    ],
+  },
   guard_1: {
     speakerName: 'Warden Alder',
     role: 'Dungeon Guard',

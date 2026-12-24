@@ -74,9 +74,12 @@ test('animal pens use 384x384 animated spritesheets', () => {
 
 test('both playable characters register 4-dir and select textures without legacy walk sheet', () => {
   for (const prefix of ['player_1', 'player_2']) {
-    for (const suffix of ['', '_select', '_back', '_left', '_right']) {
+    assert.equal(ASSET_MANIFEST[`${prefix}_select`]?.type, 'image', `Expected image for ${prefix}_select`);
+    for (const suffix of ['', '_back', '_left', '_right']) {
       const key = `${prefix}${suffix}`;
-      assert.equal(ASSET_MANIFEST[key]?.type, 'image', `Expected image for ${key}`);
+      assert.equal(ASSET_MANIFEST[key]?.type, 'spritesheet', `Expected spritesheet for ${key}`);
+      assert.equal(ASSET_MANIFEST[key]?.frameWidth, 296);
+      assert.equal(ASSET_MANIFEST[key]?.frameHeight, 408);
     }
   }
   assert.equal('player_1_walk_front' in ASSET_MANIFEST, false);
@@ -98,4 +101,29 @@ test('all 5 farms use 288x288 animated spritesheets and map_tree_mask exists', (
   }
   assert.equal(ASSET_MANIFEST.map_tree_mask?.type, 'image');
   assert.match(ASSET_MANIFEST.map_tree_mask?.path || '', /tree-breeze-mask\.webp$/);
+});
+
+test('villager_1 registers 204x384 animated left/right walk spritesheets', () => {
+  for (const key of ['villager_1_walk_left', 'villager_1_walk_right']) {
+    const entry = ASSET_MANIFEST[key];
+    assert.equal(entry?.type, 'spritesheet', `Expected spritesheet for ${key}`);
+    assert.equal(entry?.frameWidth, 204);
+    assert.equal(entry?.frameHeight, 384);
+  }
+});
+
+test('villager_3 registers 216x384 animated left/right walk spritesheets', () => {
+  for (const key of ['villager_3_walk_left', 'villager_3_walk_right']) {
+    const entry = ASSET_MANIFEST[key];
+    assert.equal(entry?.type, 'spritesheet', `Expected spritesheet for ${key}`);
+    assert.equal(entry?.frameWidth, 216);
+    assert.equal(entry?.frameHeight, 384);
+  }
+});
+
+test('npc_kite_kid registers 520x400 animated spritesheet', () => {
+  const entry = ASSET_MANIFEST.npc_kite_kid;
+  assert.equal(entry?.type, 'spritesheet');
+  assert.equal(entry?.frameWidth, 520);
+  assert.equal(entry?.frameHeight, 400);
 });

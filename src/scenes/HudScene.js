@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { SOCIAL_LINKS } from '../core/PortfolioDataService.js';
+import { buildProfileExitUrl, resolveSavedTheme } from '../core/cloudTransition.js';
+import { LeafGustOverlay } from '../core/LeafGustOverlay.js';
 import {
   computeNearCharacterAnchor,
   findMinimapLandmarkAt,
@@ -19,6 +20,9 @@ export class HudScene extends Phaser.Scene {
     this.root = document.createElement('div');
     this.root.className = 'hud-layer';
     this.overlay.appendChild(this.root);
+
+    // Subtle drifting green & pink leaves breeze once every 60 seconds
+    this.leafGustOverlay = new LeafGustOverlay(this.root);
 
     // Top-left compact title pill
     const playerName = this.registry.get('playerName');
@@ -67,7 +71,22 @@ export class HudScene extends Phaser.Scene {
       this.audioManager?.playSfx('buildingClick');
       this.uiHooks.openExitConfirm?.({
         onConfirmExit: () => {
-          window.location.href = SOCIAL_LINKS.portfolio;
+          const theme = resolveSavedTheme({
+            storage: window.localStorage,
+            prefersDark: window.matchMedia?.('(prefers-color-scheme: dark)')?.matches,
+          });
+          const exitUrl = buildProfileExitUrl({ theme });
+          if (this.uiHooks.startCloudAscent) {
+            this.uiHooks.startCloudAscent({
+              theme,
+              mode: 'quick',
+              onCovered: () => {
+                window.location.href = exitUrl;
+              },
+            });
+          } else {
+            window.location.href = exitUrl;
+          }
         },
       });
     });
@@ -78,7 +97,7 @@ export class HudScene extends Phaser.Scene {
     // Collapsible top-right minimap
     this._setupMinimap();
 
-    // Near-character floating contextual prompts (Talk / Enter / Exit ↑)
+    // Near-character floating contextual prompts (Talk / Enter / Back to Classic Profile)
     this.nearPlayerBar = document.createElement('div');
     this.nearPlayerBar.className = 'hud-near-player rpg-interactive';
 
@@ -88,7 +107,7 @@ export class HudScene extends Phaser.Scene {
     this.enterBtn = this._makeActionButton('Enter', 'hud-btn-enter', () => {
       this.scene.get('VillageScene')?.events.emit('hud:enterBuilding');
     });
-    this.exitBtn = this._makeActionButton('Exit ↑', 'hud-btn-exit', () => {
+    this.exitBtn = this._makeActionButton('Back to Classic Profile', 'hud-btn-exit', () => {
       this.scene.get('VillageScene')?.events.emit('hud:exitTree');
     });
     this.nearPlayerBar.append(this.talkBtn, this.enterBtn, this.exitBtn);
@@ -197,6 +216,7 @@ export class HudScene extends Phaser.Scene {
         cancelAnimationFrame(this.minimapRafId);
         this.minimapRafId = null;
       }
+      this.leafGustOverlay?.destroy();
       this.root?.remove();
     });
   }
@@ -225,7 +245,7 @@ export class HudScene extends Phaser.Scene {
     const worldW = this.blueprint?.meta?.worldWidth ?? 3480;
     const worldH = this.blueprint?.meta?.worldHeight ?? 3480;
     const tileSize = this.blueprint?.meta?.tileSize ?? 120;
-    const spawn = this.blueprint?.playerSpawn ?? { tileX: 14, tileY: 16 };
+    const spawn = this.blueprint?.playerSpawn ?? { tileX: 26, tileY: 8 };
     this.latestPlayerPos = {
       x: spawn.tileX * tileSize + tileSize / 2,
       y: spawn.tileY * tileSize + tileSize / 2,
@@ -410,7 +430,7 @@ export class HudScene extends Phaser.Scene {
       items.push({
         id: 'exit_tree',
         kind: 'exit',
-        label: 'Giant Tree · Exit ↑',
+        label: 'Giant Tree · Exit',
         color: '#7ad4cf',
         radius: 10,
         x: m.x,

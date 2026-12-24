@@ -32,7 +32,7 @@ export class ExitConfirmModal {
 
     const desc = document.createElement('p');
     desc.className = 'rpg-body';
-    desc.textContent = 'Return to the classic portfolio at bay.is-a.dev?';
+    desc.textContent = 'Ascend through the clouds to Bayu’s web profile?';
 
     const actions = document.createElement('div');
     actions.className = 'rpg-confirm-actions';
@@ -49,7 +49,7 @@ export class ExitConfirmModal {
     const exitBtn = document.createElement('button');
     exitBtn.type = 'button';
     exitBtn.className = 'rpg-btn rpg-btn-primary';
-    exitBtn.textContent = 'Exit';
+    exitBtn.textContent = 'Ascend ↑';
     exitBtn.addEventListener('click', () => {
       this.close();
       onConfirmExit?.();

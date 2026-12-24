@@ -22,23 +22,6 @@ export class BootScene extends Phaser.Scene {
     const failedAudioSlots = new Set();
     const audioSlots = ['bgm', 'footstep', 'buildingClick', 'typewriter'];
 
-    // Loading bar in cozy Garden Story palette
-    const { width, height } = this.scale;
-    const barBg = this.add.rectangle(width / 2, height / 2, 280, 22, 0xe8dfc8).setStrokeStyle(3, 0x2b2d42);
-    const barFill = this.add.rectangle(width / 2 - 134, height / 2, 0, 12, 0x6aa87c).setOrigin(0, 0.5);
-    const label = this.add
-      .text(width / 2, height / 2 - 30, "Loading Bayu's profile land...", {
-        fontFamily: 'system-ui, sans-serif',
-        fontSize: '18px',
-        color: '#2b2d42',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-
-    this.load.on('progress', (p) => {
-      barFill.width = 268 * p;
-    });
-
     this.load.on('loaderror', (fileObj) => {
       const key = fileObj?.key ?? '';
       if (key.startsWith('audio_')) {
@@ -76,9 +59,6 @@ export class BootScene extends Phaser.Scene {
           audioManager?.markExternalReady(slot, this.cache.audio.exists(`audio_${slot}`));
         }
       }
-      barBg.destroy();
-      barFill.destroy();
-      label.destroy();
     });
   }
 
@@ -110,6 +90,29 @@ export class BootScene extends Phaser.Scene {
             const canvas = generateVillagerVariantCanvas(srcImg, npc.variantConfig, { w: fw, h: fh });
             this.textures.addCanvas(dstKey, canvas);
           }
+          for (const dir of ['front', 'back', 'left', 'right']) {
+            const srcWalkKey = `${baseKey}_walk_${dir}`;
+            const dstWalkKey = `${npc.spriteKey}_walk_${dir}`;
+            if (!this.textures.exists(srcWalkKey) || this.textures.exists(dstWalkKey)) continue;
+            const srcTex = this.textures.get(srcWalkKey);
+            const srcImg = srcTex.getSourceImage();
+            const f0 = srcTex.frames?.[0] || srcTex.frames?.['0'];
+            const fw = f0?.width || 216;
+            const fh = f0?.height || 384;
+            const canvas = generateVillagerVariantCanvas(srcImg, npc.variantConfig, { w: fw, h: fh });
+            this.textures.addSpriteSheet(dstWalkKey, canvas, { frameWidth: fw, frameHeight: fh });
+            if (!this.anims.exists(dstWalkKey)) {
+              const newTex = this.textures.get(dstWalkKey);
+              const names = newTex?.getFrameNames?.() || [];
+              const frameCount = names.length > 0 ? names.length : Math.max(1, (newTex?.frameTotal ?? 2) - 1);
+              this.anims.create({
+                key: dstWalkKey,
+                frames: this.anims.generateFrameNumbers(dstWalkKey, { start: 0, end: Math.max(0, frameCount - 1) }),
+                frameRate: 12,
+                repeat: -1,
+              });
+            }
+          }
         } else {
           const sourceImg = baseTex.getSourceImage();
           const canvas = generateVillagerVariantCanvas(sourceImg, npc.variantConfig, {
@@ -137,5 +140,16 @@ export class BootScene extends Phaser.Scene {
     });
 
     this.scene.start('TitleScene');
+
+    const loadingEl =
+      typeof document !== 'undefined' ? document.getElementById('boot-loading-screen') : null;
+    if (loadingEl) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          loadingEl.classList.add('is-hidden');
+          setTimeout(() => loadingEl.remove(), 360);
+        });
+      });
+    }
   }
 }

@@ -46,13 +46,24 @@ test('buildWalkableGrid auto-heals blocked entranceTile and exitTree triggerTile
 
 test('every building entrance and exit tree trigger is reachable from playerSpawn', () => {
   const grid = buildWalkableGrid(blueprint);
+  assert.ok(
+    blueprint.exitTree.triggerTiles.some(
+      (t) => t.tileX === blueprint.playerSpawn.tileX && t.tileY === blueprint.playerSpawn.tileY,
+    ),
+    'playerSpawn should sit directly beneath exitTree on one of its triggerTiles',
+  );
   for (const b of blueprint.buildings) {
     const path = findPath(grid, blueprint.playerSpawn, b.entranceTile);
     assert.ok(path.length > 0, `No path from spawn to building ${b.id}`);
   }
   for (const t of blueprint.exitTree.triggerTiles) {
+    const isSameTile =
+      blueprint.playerSpawn.tileX === t.tileX && blueprint.playerSpawn.tileY === t.tileY;
     const path = findPath(grid, blueprint.playerSpawn, t);
-    assert.ok(path.length > 0, `No path from spawn to exitTree trigger (${t.tileX},${t.tileY})`);
+    assert.ok(
+      isSameTile || path.length > 0,
+      `No path from spawn to exitTree trigger (${t.tileX},${t.tileY})`,
+    );
   }
 });
 
@@ -281,4 +292,81 @@ test('pickRandomSpiritPositions keeps unpinned non-water spirits clear of all as
       }
     }
   }
+});
+
+test('stationary NPC Biel is placed east of the northeast road corner with valid dialogue', () => {
+  const biel = blueprint.npcs.find((n) => n.id === 'npc_biel');
+  assert.ok(biel, 'missing npc_biel in blueprint.npcs');
+  assert.equal(biel.name, 'Biel');
+  assert.equal(biel.role, 'stationary');
+  assert.equal(biel.spriteKey, 'npc_biel');
+  assert.ok(biel.worldPos && Number.isFinite(biel.worldPos.x) && Number.isFinite(biel.worldPos.y));
+  const script = NPC_DIALOGUES[biel.dialogueId];
+  assert.ok(script && script.speakerName === 'Biel' && script.lines.length > 0);
+});
+
+test('flying NPC Remi patrols horizontally in front of the Academy with valid 2-line English dialogue', () => {
+  const remi = blueprint.npcs.find((n) => n.id === 'npc_remi');
+  assert.ok(remi, 'missing npc_remi in blueprint.npcs');
+  assert.equal(remi.name, 'Remi');
+  assert.equal(remi.role, 'flyer');
+  assert.equal(remi.spriteKey, 'npc_remi');
+  assert.equal(remi.horizontalOnly, true);
+  assert.deepEqual(remi.patrolBounds, { minX: 0, maxX: 4, minY: 8, maxY: 8 });
+  const script = NPC_DIALOGUES[remi.dialogueId];
+  assert.ok(script && script.speakerName === 'Remi');
+  assert.equal(script.lines.length, 2);
+  assert.match(script.lines[0], /flying broomstick/i);
+  assert.match(script.lines[1], /Academy.*Bayu's education/i);
+});
+
+test('stationary flying NPC Professor hovers beside house_5_west facing the fire spirit with valid dialogue', () => {
+  const prof = blueprint.npcs.find((n) => n.id === 'npc_professor');
+  assert.ok(prof, 'missing npc_professor in blueprint.npcs');
+  assert.equal(prof.name, 'Professor');
+  assert.equal(prof.role, 'flyer');
+  assert.equal(prof.spriteKey, 'npc_professor');
+  assert.deepEqual(prof.worldPos, { x: 384, y: 1904 });
+  assert.equal(prof.patrolBounds, null);
+  assert.equal(prof.lockedFacing, 'right');
+  const script = NPC_DIALOGUES[prof.dialogueId];
+  assert.ok(script && script.speakerName === 'Professor');
+  assert.equal(script.lines.length, 2);
+  assert.equal(script.lines[0], 'vdhedwjgfjhwebfjwefwj.');
+  assert.match(script.lines[1], /elemental spirits/i);
+});
+
+test('villager_1 and villager_3 walkSpeeds are synced to their 135 px stride cadences and guards are 135 px', () => {
+  const milo = blueprint.npcs.find((n) => n.id === 'villager_1');
+  assert.ok(milo, 'missing villager_1 in blueprint.npcs');
+  assert.equal(milo.walkSpeed, 66);
+  const pip = blueprint.npcs.find((n) => n.id === 'villager_3');
+  assert.ok(pip, 'missing villager_3 in blueprint.npcs');
+  assert.equal(pip.walkSpeed, 76);
+  for (const g of blueprint.npcs.filter((n) => n.role === 'guard')) {
+    assert.equal(g.heightPx, 135, `expected guard ${g.id} heightPx to be 135`);
+  }
+});
+
+test('stationary kite kid NPC Toby stands by the archery range with valid 2-line English dialogue', () => {
+  const toby = blueprint.npcs.find((n) => n.id === 'npc_kite_kid');
+  assert.ok(toby, 'missing npc_kite_kid in blueprint.npcs');
+  assert.equal(toby.name, 'Toby');
+  assert.equal(toby.role, 'stationary');
+  assert.equal(toby.spriteKey, 'npc_kite_kid');
+  assert.deepEqual(toby.worldPos, { x: 3060, y: 1898 });
+  assert.equal(toby.heightPx, 140);
+  const script = NPC_DIALOGUES[toby.dialogueId];
+  assert.ok(script && script.speakerName === 'Toby');
+  assert.equal(script.lines.length, 2);
+  assert.match(script.lines[0], /kite.*giant tree/i);
+  assert.match(script.lines[1], /Townhall.*Bayu/i);
+});
+
+test('villager_6 Fern derives walk cadence from villager_3 with synced walkSpeed 76', () => {
+  const fern = blueprint.npcs.find((n) => n.id === 'villager_6');
+  assert.ok(fern, 'missing villager_6 in blueprint.npcs');
+  assert.equal(fern.name, 'Fern');
+  assert.equal(fern.variantConfig?.baseSpriteKey, 'villager_3');
+  assert.equal(fern.walkSpeed, 76);
 });
