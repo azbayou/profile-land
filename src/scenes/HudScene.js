@@ -3,6 +3,7 @@ import { buildProfileExitUrl, resolveSavedTheme } from '../core/cloudTransition.
 import { LeafGustOverlay } from '../core/LeafGustOverlay.js';
 import {
   clampFloatingJoystickOrigin,
+  computeMinimapIconRect,
   computeNearCharacterAnchor,
   findMinimapLandmarkAt,
   isPointInJoystickZone,
@@ -220,6 +221,15 @@ export class HudScene extends Phaser.Scene {
         cancelAnimationFrame(this.minimapRafId);
         this.minimapRafId = null;
       }
+      if (this.minimapIcons) {
+        for (const entry of Object.values(this.minimapIcons)) {
+          if (entry?.img) {
+            entry.img.onload = null;
+            entry.img.onerror = null;
+          }
+        }
+        this.minimapIcons = null;
+      }
       this._destroyJoystick?.();
       this.leafGustOverlay?.destroy();
       this.root?.remove();
@@ -357,6 +367,28 @@ export class HudScene extends Phaser.Scene {
     };
     this.minimapImg.src = './assets/map/base-map.webp';
 
+    const iconPaths = {
+      education: './assets/ui/minimap-academy.webp',
+      experience: './assets/ui/minimap-townhall.webp',
+      projects: './assets/ui/minimap-workshop.webp',
+      contact: './assets/ui/minimap-watchtower.webp',
+      exit_tree: './assets/ui/minimap-giant-tree.webp',
+    };
+    this.minimapIcons = {};
+    for (const [id, src] of Object.entries(iconPaths)) {
+      const img = new Image();
+      const entry = { img, loaded: false };
+      img.onload = () => {
+        entry.loaded = true;
+        this._drawMinimap();
+      };
+      img.onerror = () => {
+        entry.loaded = false;
+      };
+      img.src = src;
+      this.minimapIcons[id] = entry;
+    }
+
     // Open by default on full desktop, collapsed on phones (portrait & landscape)
     this.isMinimapOpen = shouldDefaultMinimapOpen(window.innerWidth, window.innerHeight);
     this._setMinimapOpen(this.isMinimapOpen);
@@ -403,6 +435,27 @@ export class HudScene extends Phaser.Scene {
       contact: '#df7d6a',
     };
 
+    const minExt = 66 * (size / 352);
+    const maxExt = 90 * (size / 352);
+    const resolveIconPlacement = (id, rawX, rawY, r) => {
+      const rawMax = Math.max((r.w / worldW) * size, (r.h / worldH) * size);
+      const targetExtent = Math.max(minExt, Math.min(maxExt, rawMax * 1.18));
+      const iconEntry = this.minimapIcons?.[id];
+      if (iconEntry?.loaded && iconEntry.img.naturalWidth > 0 && iconEntry.img.naturalHeight > 0) {
+        const rect = computeMinimapIconRect(
+          rawX,
+          rawY,
+          iconEntry.img.naturalWidth,
+          iconEntry.img.naturalHeight,
+          targetExtent,
+          size,
+          3,
+        );
+        return { x: rect.cx, y: rect.cy, rect };
+      }
+      return { x: rawX, y: rawY, rect: null };
+    };
+
     const items = [];
     for (const b of bp?.buildings ?? []) {
       const r = b.renderRect || {
@@ -412,14 +465,16 @@ export class HudScene extends Phaser.Scene {
         h: (b.footprint?.h ?? 3) * tileSize,
       };
       const m = worldToMinimap(r.x + r.w / 2, r.y + r.h / 2, worldW, worldH, size);
+      const placement = resolveIconPlacement(b.id, m.x, m.y, r);
       items.push({
         id: b.id,
         kind: 'building',
         label: friendly[b.id] || b.label,
         color: bColors[b.id] || '#f5e6c8',
         radius: 11,
-        x: m.x,
-        y: m.y,
+        x: placement.x,
+        y: placement.y,
+        rect: placement.rect,
       });
     }
 
@@ -431,15 +486,17 @@ export class HudScene extends Phaser.Scene {
         w: (t.footprint?.w ?? 4) * tileSize,
         h: (t.footprint?.h ?? 7) * tileSize,
       };
-      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h * 0.72, worldW, worldH, size);
+      const m = worldToMinimap(r.x + r.w / 2, r.y + r.h * 0.52, worldW, worldH, size);
+      const placement = resolveIconPlacement('exit_tree', m.x, m.y, r);
       items.push({
         id: 'exit_tree',
         kind: 'exit',
         label: 'Giant Tree · Exit',
         color: '#7ad4cf',
         radius: 10,
-        x: m.x,
-        y: m.y,
+        x: placement.x,
+        y: placement.y,
+        rect: placement.rect,
       });
     }
     return items;
@@ -477,23 +534,71 @@ export class HudScene extends Phaser.Scene {
       ctx.fill();
     }
 
-    // Portfolio building & Exit Tree landmark dots (with hover halo)
+    // Portfolio building & Exit Tree miniature icons (hovered drawn last, dot fallback while loading)
     const landmarks = this._getMinimapLandmarks(size);
-    for (const item of landmarks) {
-      const isHovered = this.hoveredLandmark?.id === item.id;
-      if (isHovered) {
-        ctx.fillStyle = 'rgba(255, 224, 120, 0.45)';
+    const hoveredId = this.hoveredLandmark?.id;
+    const orderedLandmarks = hoveredId
+      ? [
+          ...landmarks.filter((item) => item.id !== hoveredId),
+          ...landmarks.filter((item) => item.id === hoveredId),
+        ]
+      : landmarks;
+
+    for (const item of orderedLandmarks) {
+      const isHovered = hoveredId === item.id;
+      const iconEntry = this.minimapIcons?.[item.id];
+      if (iconEntry?.loaded && item.rect) {
+        const { x, y, w, h, cx, cy } = item.rect;
+        ctx.save();
+        if (isHovered) {
+          ctx.fillStyle = 'rgba(255, 224, 120, 0.48)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + h * 0.28, w * 0.56, h * 0.26, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const scale = 1.12;
+          const drawW = w * scale;
+          const drawH = h * scale;
+          const drawX = cx - drawW / 2;
+          const drawY = cy - drawH / 2;
+
+          ctx.shadowColor = 'rgba(255, 224, 110, 0.95)';
+          ctx.shadowBlur = 14;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(iconEntry.img, drawX, drawY, drawW, drawH);
+        } else {
+          ctx.fillStyle = 'rgba(35, 24, 14, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(cx, y + h * 0.88, w * 0.42, Math.max(4, h * 0.13), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.shadowColor = 'rgba(35, 24, 14, 0.35)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 2;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(iconEntry.img, x, y, w, h);
+        }
+        ctx.restore();
+      } else {
+        if (isHovered) {
+          ctx.fillStyle = 'rgba(255, 224, 120, 0.45)';
+          ctx.beginPath();
+          ctx.arc(item.x, item.y, item.radius + 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = item.color;
+        ctx.strokeStyle = isHovered ? '#fff6cc' : '#2f2014';
+        ctx.lineWidth = isHovered ? 5 : 4;
         ctx.beginPath();
-        ctx.arc(item.x, item.y, item.radius + 9, 0, Math.PI * 2);
+        ctx.arc(item.x, item.y, isHovered ? item.radius + 2 : item.radius, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
-      ctx.fillStyle = item.color;
-      ctx.strokeStyle = isHovered ? '#fff6cc' : '#2f2014';
-      ctx.lineWidth = isHovered ? 5 : 4;
-      ctx.beginPath();
-      ctx.arc(item.x, item.y, isHovered ? item.radius + 2 : item.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
     }
 
     // Live pulsing player marker

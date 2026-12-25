@@ -430,16 +430,73 @@ export function worldToMinimap(x, y, worldW = 3480, worldH = 3480, mapSize = 176
 }
 
 /**
- * Finds the closest minimap landmark within `hitRadius` px of canvas coordinate `(px, py)`.
+ * Computes an aspect-preserving minimap icon draw rectangle centered near `(cx, cy)`
+ * and clamped safely within `[margin, mapSize - margin]` so edge landmarks never clip.
+ */
+export function computeMinimapIconRect(
+  cx,
+  cy,
+  imgW,
+  imgH,
+  maxExtent,
+  mapSize = 352,
+  margin = 4,
+) {
+  const size = Math.max(1, Number(mapSize) || 352);
+  const pad = Math.max(0, Number(margin) || 0);
+  const ext = Math.max(1, Number(maxExtent) || 1);
+  const nw = Number(imgW);
+  const nh = Number(imgH);
+
+  let w = ext;
+  let h = ext;
+  if (Number.isFinite(nw) && Number.isFinite(nh) && nw > 0 && nh > 0) {
+    const scale = ext / Math.max(nw, nh);
+    w = nw * scale;
+    h = nh * scale;
+  }
+
+  const maxX = Math.max(pad, size - pad - w);
+  const maxY = Math.max(pad, size - pad - h);
+  const x = Math.max(pad, Math.min(maxX, (Number(cx) || 0) - w / 2));
+  const y = Math.max(pad, Math.min(maxY, (Number(cy) || 0) - h / 2));
+
+  return {
+    x,
+    y,
+    w,
+    h,
+    cx: x + w / 2,
+    cy: y + h / 2,
+  };
+}
+
+/**
+ * Finds the closest minimap landmark matching `(px, py)`: either inside its icon `rect`
+ * (with 4px padding) when present, or within `hitRadius` px of its center `(item.x, item.y)`.
  */
 export function findMinimapLandmarkAt(px, py, landmarks = [], hitRadius = 18) {
   if (!Array.isArray(landmarks) || landmarks.length === 0) return null;
   let best = null;
-  let bestDist = hitRadius;
+  let bestDist = Infinity;
+  const rectPad = 4;
+
   for (const item of landmarks) {
     if (!item || !Number.isFinite(item.x) || !Number.isFinite(item.y)) continue;
     const d = Math.hypot(px - item.x, py - item.y);
-    if (d <= bestDist) {
+    const r = item.rect;
+    const inRect = Boolean(
+      r &&
+        Number.isFinite(r.x) &&
+        Number.isFinite(r.y) &&
+        Number.isFinite(r.w) &&
+        Number.isFinite(r.h) &&
+        px >= r.x - rectPad &&
+        px <= r.x + r.w + rectPad &&
+        py >= r.y - rectPad &&
+        py <= r.y + r.h + rectPad,
+    );
+    if ((inRect || d <= hitRadius) && d < bestDist) {
       bestDist = d;
       best = item;
     }

@@ -10,6 +10,7 @@ import {
   clampFloatingJoystickOrigin,
   computeFrondCurtainLayout,
   computeMenuCardLayout,
+  computeMinimapIconRect,
   computeNearCharacterAnchor,
   computeResponsiveZoom,
   computeTreeSwayConfig,
@@ -163,6 +164,49 @@ test('findMinimapLandmarkAt returns closest landmark within hit radius and null 
   assert.equal(findMinimapLandmarkAt(36, 65, landmarks, 22)?.id, 'education');
   assert.equal(findMinimapLandmarkAt(218, 45, landmarks, 22)?.id, 'projects');
   assert.equal(findMinimapLandmarkAt(120, 180, landmarks, 22), null);
+});
+
+test('computeMinimapIconRect preserves aspect ratio and clamps edge landmarks safely', () => {
+  // Left edge landmark (Academy-like tall icon)
+  const left = computeMinimapIconRect(10, 60, 115, 160, 76, 352, 3);
+  assert.equal(left.x, 3);
+  assert.equal(left.h, 76);
+  assert.ok(Math.abs(left.w - (115 / 160) * 76) < 0.001);
+  assert.ok(left.cx > left.x && left.cy === 60);
+
+  // Right + top edge landmark (Giant Tree-like tall icon)
+  const topRight = computeMinimapIconRect(345, 8, 101, 160, 90, 352, 3);
+  assert.equal(topRight.y, 3);
+  assert.ok(Math.abs(topRight.x + topRight.w - 349) < 0.001);
+  assert.equal(topRight.h, 90);
+  assert.ok(Math.abs(topRight.w - (101 / 160) * 90) < 0.001);
+
+  // Non-positive dimensions fall back to a centered square
+  const fallback = computeMinimapIconRect(100, 100, 0, -5, 40, 352, 3);
+  assert.deepEqual(fallback, { x: 80, y: 80, w: 40, h: 40, cx: 100, cy: 100 });
+});
+
+test('findMinimapLandmarkAt supports icon rect hitboxes while preserving distance fallback', () => {
+  const landmarks = [
+    {
+      id: 'exit_tree',
+      label: 'Giant Tree · Exit',
+      kind: 'exit',
+      x: 320,
+      y: 48,
+      rect: { x: 292, y: 3, w: 56, h: 90, cx: 320, cy: 48 },
+    },
+    { id: 'projects', label: 'Workshop · Projects', kind: 'building', x: 230, y: 40 },
+  ];
+
+  // Top edge of Giant Tree is >22px from center (320, 48), but inside rect
+  assert.equal(findMinimapLandmarkAt(320, 10, landmarks, 22)?.id, 'exit_tree');
+  // 4px rect padding still hits
+  assert.equal(findMinimapLandmarkAt(289, 50, landmarks, 22)?.id, 'exit_tree');
+  // Outside rect and outside hitRadius returns null
+  assert.equal(findMinimapLandmarkAt(280, 10, landmarks, 22), null);
+  // Landmark without rect still works via hitRadius
+  assert.equal(findMinimapLandmarkAt(240, 40, landmarks, 22)?.id, 'projects');
 });
 
 test('computeTreeSwayConfig returns subtle bounded angles and staggered delays', () => {
