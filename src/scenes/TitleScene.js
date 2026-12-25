@@ -85,7 +85,7 @@ export class TitleScene extends Phaser.Scene {
 
     // Subtle classic portfolio link at bottom edge
     const classicLink = this.add
-      .text(cx, height - (isPortrait ? 26 : 12), 'Classic Portfolio (bay.is-a.dev) ↗', {
+      .text(cx, height - (isPortrait ? 26 : 12), 'Classic Portfolio (bay.is-a.dev)', {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',

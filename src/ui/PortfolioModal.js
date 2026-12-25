@@ -17,12 +17,12 @@ function renderContactHtml(data) {
   const featuredCvs = (data?.cv ?? []).filter((c) => c.is_featured && safeUrl(c.url));
 
   const links = [
-    `<a class="rpg-pill-link" href="${escapeHtml(SOCIAL_LINKS.github)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`,
-    `<a class="rpg-pill-link" href="${escapeHtml(SOCIAL_LINKS.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`,
+    `<a class="rpg-pill-link" href="${escapeHtml(SOCIAL_LINKS.github)}" target="_blank" rel="noopener noreferrer">GitHub</a>`,
+    `<a class="rpg-pill-link" href="${escapeHtml(SOCIAL_LINKS.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`,
   ];
   if (whatsappUrl) {
     links.push(
-      `<a class="rpg-pill-link" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`,
+      `<a class="rpg-pill-link" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`,
     );
   }
 
@@ -44,7 +44,7 @@ function renderContactHtml(data) {
              ${featuredCvs
                .map(
                  (c) =>
-                   `<a class="rpg-pill-link" href="${escapeHtml(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.cv_name || 'Download CV')} ↗</a>`,
+                   `<a class="rpg-pill-link" href="${escapeHtml(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.cv_name || 'Download CV')}</a>`,
                )
                .join('')}
            </div>
@@ -164,7 +164,7 @@ function renderProjectsHtml(data) {
           }
           ${
             linkUrl
-              ? `<a class="rpg-pill-link rpg-project-link" href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.link_label || 'View Project')} ↗</a>`
+              ? `<a class="rpg-pill-link rpg-project-link" href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.link_label || 'View Project')}</a>`
               : ''
           }
         </article>`;
@@ -186,7 +186,7 @@ export function renderPortfolioSectionHtml(sectionId, data = {}) {
     <div class="rpg-modal-section">
       ${body}
       <div class="rpg-modal-footer-link">
-        <a href="${escapeHtml(deepLink)}" target="_blank" rel="noopener noreferrer">Open on bay.is-a.dev ↗</a>
+        <a href="${escapeHtml(deepLink)}" target="_blank" rel="noopener noreferrer">Open on bay.is-a.dev</a>
       </div>
     </div>
   `;
